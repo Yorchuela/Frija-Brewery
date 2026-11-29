@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import SucursalesBloque, { Sucursales } from "./branches_list";
+import SucursalesBloque, { ElementoCatalogo } from "./branches_list";
 
 interface TablaSucursalesProps {
-  sucursalesIniciales?: Sucursales[];
+  sucursalesIniciales?: ElementoCatalogo[];
 }
 
 export default function TablaSucursales({
@@ -17,8 +17,7 @@ export default function TablaSucursales({
 
   const sucursalesFiltrados = listaSegura.filter(
     (sucursal) =>
-      (sucursal.nombre ?? "").toLowerCase().includes(busqueda.toLowerCase()) ||
-      (sucursal.rol ?? "").toLowerCase().includes(busqueda.toLowerCase())
+      (sucursal.nombre ?? "").toLowerCase().includes(busqueda.toLowerCase())
   );
 
   return (
@@ -105,11 +104,7 @@ export default function TablaSucursales({
                       key={user.id}
                       id={user.id}
                       nombre={user.nombre}
-                      rol={user.rol}
                       activo={user.activo}
-                      onModificar={(id) => {
-                        console.log("Modificar sucursal:", id);
-                      }}
                     />
                   ))
                 )}
