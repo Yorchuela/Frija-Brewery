@@ -3,8 +3,15 @@
 export type Proveedor = {
   id: number | string;
   nombre: string;
-  rol: string;
-  activo: boolean;
+  contacto: string;
+  pais: string;
+  // ACTIVE, INACTIVE o SUSPENDED
+  estado: string;
+};
+
+const ETIQUETA_ESTADO: Record<string, string> = {
+  INACTIVE: "Inactivo",
+  SUSPENDED: "Suspendido",
 };
 
 interface ProveedorBloqueProps extends Proveedor {
@@ -14,16 +21,18 @@ interface ProveedorBloqueProps extends Proveedor {
 export default function ProveedorBloque({
   id,
   nombre,
-  rol,
-  activo,
+  contacto,
+  pais,
+  estado,
   onModificar,
 }: ProveedorBloqueProps) {
   // Toma la primera letra del nombre para el avatar circular
   const inicial = nombre.trim().charAt(0).toUpperCase() || "?";
+  const activo = estado === "ACTIVE";
 
   return (
     <tr
-      data-usuario-id={id}
+      data-proveedor-id={id}
       className={`border-b border-gray-800/80 transition-colors ${
         activo
           ? "bg-[#323933] hover:bg-[#3a423b]"
@@ -39,14 +48,17 @@ export default function ProveedorBloque({
           <span className="text-sm font-medium text-gray-100">{nombre}</span>
           {!activo && (
             <span className="text-xs font-semibold text-red-500 ml-6">
-              Inactivo
+              {ETIQUETA_ESTADO[estado] ?? estado}
             </span>
           )}
         </div>
       </td>
 
-      {/* COLUMNA: Rol */}
-      <td className="py-3.5 px-6 text-sm text-gray-300">{rol}</td>
+      {/* COLUMNA: Contacto */}
+      <td className="py-3.5 px-6 text-sm text-gray-300">{contacto || "—"}</td>
+
+      {/* COLUMNA: País */}
+      <td className="py-3.5 px-6 text-sm text-gray-300">{pais}</td>
 
       {/* COLUMNA: Acciones */}
       <td className="py-3.5 px-6">

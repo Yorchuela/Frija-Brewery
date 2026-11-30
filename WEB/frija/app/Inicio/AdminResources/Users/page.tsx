@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import UsuarioBloque, { Usuario } from "./users_list";
 
 // Dirección de tu API PHP
@@ -27,6 +28,7 @@ interface RespuestaAPI {
 }
 
 export default function TablaUsuarios() {
+  const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -141,7 +143,7 @@ export default function TablaUsuarios() {
               </Link>{" "}
               &gt;{" "}
               <Link
-                href="/Inicio/Admin_resources"
+                href="/Inicio/AdminResources"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Administración
@@ -161,7 +163,7 @@ export default function TablaUsuarios() {
             />
 
             <Link
-              href="/Inicio/Admin_resources/users/nuevo"
+              href="/Inicio/AdminResources/Users/New"
               className="bg-[#39423b] hover:bg-[#d9a441] text-gray-200 hover:text-[#120f0d] border border-gray-700 hover:border-[#d9a441] text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
             >
               + Agregar Usuario
@@ -231,7 +233,7 @@ export default function TablaUsuarios() {
                       colSpan={3}
                       className="py-10 px-6 text-center text-sm text-gray-400"
                     >
-                      No se encontraron usuarios con "{busqueda}".
+                      No se encontraron usuarios con &ldquo;{busqueda}&rdquo;.
                     </td>
                   </tr>
 
@@ -245,7 +247,7 @@ export default function TablaUsuarios() {
                       rol={user.rol}
                       activo={user.activo}
                       onModificar={(id) => {
-                        console.log("Modificar usuario:", id);
+                        router.push(`/Inicio/AdminResources/Users/${id}`);
                       }}
                     />
                   ))
