@@ -1,10 +1,8 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+import { API_URL, getToken, saveSession } from "@/lib/auth";
 
 interface LoginResponse {
   status?: string;
@@ -18,6 +16,15 @@ interface LoginResponse {
   error?: string;
 }
 
+// Traduce los errores de la API a mensajes para el usuario.
+function mensajeDeError(status: number, error?: string): string {
+  if (status === 401) return "Correo o contraseña incorrectos.";
+  if (status === 429) return "Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.";
+  if (status === 503) return "La base de datos no está disponible. Revisa que la máquina virtual del servidor esté encendida.";
+  if (status >= 500) return "Error interno de la API. Revisa la consola donde corre el servidor PHP.";
+  return error || "No fue posible iniciar sesión.";
+}
+
 export default function Home() {
   const router = useRouter();
 
@@ -26,16 +33,12 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const entrarEnDemo = () => {
-    // Indicar que estamos utilizando datos de demostración.
-    sessionStorage.setItem("demo_mode", "true");
-
-    // No guardamos un token falso.
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("token_expires_at");
-
-    router.push("/Inicio");
-  };
+  // Si ya hay una sesión válida, ir directo a Inicio.
+  useEffect(() => {
+    if (getToken()) {
+      router.replace("/Inicio");
+    }
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -45,67 +48,47 @@ export default function Home() {
 
     try {
       if (!API_URL) {
-        throw new Error("No se encontró la dirección de la API.");
-      }
-
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          Username: email,
-          Password: password,
-          Persistent: false,
-        }),
-      });
-
-      const result: LoginResponse = await response.json();
-
-      // Si el servidor tiene un error, permitimos entrar en demo.
-      if (response.status >= 500) {
-        entrarEnDemo();
-        return;
-      }
-
-      // Si las credenciales son incorrectas, no permitimos el acceso.
-      if (!response.ok || !result.data?.token) {
         throw new Error(
-          result.error || "Correo o contraseña incorrectos."
+          "No está configurada NEXT_PUBLIC_API_URL en .env.local."
         );
       }
 
-      // Login real.
-      sessionStorage.setItem("token", result.data.token);
-      sessionStorage.setItem("demo_mode", "false");
+      let response: Response;
+      try {
+        response = await fetch(`${API_URL}/auth/login`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            Username: email.trim(),
+            Password: password,
+            Persistent: false,
+          }),
+        });
+      } catch {
+        throw new Error(
+          `No se pudo conectar con la API en ${API_URL}. Revisa que el servidor PHP esté corriendo.`
+        );
+      }
 
-      sessionStorage.setItem(
-        "token_expires_at",
-        result.data.expires_at ?? ""
-      );
+      const result: LoginResponse = await response.json().catch(() => ({}));
 
+      if (!response.ok || !result.data?.token) {
+        throw new Error(mensajeDeError(response.status, result.error));
+      }
+
+      saveSession(result.data.token, result.data.expires_at);
       router.push("/Inicio");
 
     } catch (error) {
-      console.error("Error al iniciar sesión:", error);
-
-      // Si no se puede conectar con el backend,
-      // permitimos entrar en modo demostración.
-      if (
-        error instanceof TypeError ||
-        (error instanceof Error &&
-          error.message.includes("dirección de la API"))
-      ) {
-        entrarEnDemo();
-        return;
-      }
-
+      // El error se muestra en el formulario; no se registra en consola
+      // para que un intento fallido no aparezca como "Issue" en Next.js.
       setMessage(
         error instanceof Error
           ? error.message
           : "No fue posible iniciar sesión."
       );
-
     } finally {
       setLoading(false);
     }

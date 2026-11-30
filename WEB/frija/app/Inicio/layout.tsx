@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { Suspense } from "react";
 import SessionHeader from "../components/SessionHeader";
+import LogoutButton from "../components/LogoutButton";
 
 // Este layout envuelve todas las páginas dentro de /Inicio (la sesión iniciada).
 export default function InicioLayout({
@@ -34,24 +33,11 @@ export default function InicioLayout({
 
           {/* Sesión · Cerrar sesión: en una sola fila, aparecen con hover o foco */}
           <div className="flex items-center gap-3 whitespace-nowrap text-xs leading-tight opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none">
-            <Suspense
-              fallback={
-                <span className="text-xs text-gray-500">
-                  Cargando sesión...
-                </span>
-              }
-            >
-              <SessionHeader />
-            </Suspense>
+            <SessionHeader />
 
             <span aria-hidden className="h-4 w-px bg-gray-400/60" />
 
-            <Link
-              href="/"
-              className="font-medium text-red-700 transition-colors hover:text-red-500 hover:underline"
-            >
-              Cerrar sesión
-            </Link>
+            <LogoutButton />
           </div>
         </div>
       </header>

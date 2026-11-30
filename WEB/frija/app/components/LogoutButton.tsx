@@ -1,31 +1,31 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
 export default function LogoutButton() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleLogout() {
+    setLoading(true);
+    const token = getToken();
+
     try {
-      setLoading(true);
-
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("No se pudo cerrar la sesión.");
+      if (token) {
+        // Revoca el token en la API para que ya no sirva.
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          headers: authHeaders(token),
+        });
       }
-
-      router.replace("/login");
-      router.refresh();
     } catch (error) {
-      console.error("Error al cerrar sesión:", error);
-      setLoading(false);
-      alert("No fue posible cerrar la sesión.");
+      // Aunque la API no responda, la sesión local se cierra igual.
+      console.error("No se pudo revocar el token en la API:", error);
+    } finally {
+      clearSession();
+      router.replace("/");
     }
   }
 
@@ -34,7 +34,7 @@ export default function LogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className="text-xs text-gray-600 hover:text-red-600 font-medium transition-colors disabled:opacity-50"
+      className="font-medium text-red-700 transition-colors hover:text-red-500 hover:underline disabled:opacity-50 cursor-pointer"
     >
       {loading ? "Cerrando..." : "Cerrar sesión"}
     </button>
