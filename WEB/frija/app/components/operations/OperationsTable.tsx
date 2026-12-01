@@ -312,30 +312,523 @@ export default function OperationsTable({
     paginaActual * 15
   );
 
-  function exportarCSV() {
-    function escapar(valor: unknown) {
-      let texto = mostrar(valor);
+  async function exportarReporte(formato: "csv" | "xlsx") {
+    const nombres = {
+      products: "Catalogo-de-productos",
+      inventory: "Reporte-de-inventario",
+      lowstock: "Reporte-de-stock-bajo",
+      movements: "Historial-de-movimientos",
+      imports: "Reporte-de-importaciones"
+    };
 
-      if (/^[\s]*[=+\-@]/.test(texto)) {
+    const encabezados: Record<string, string> = {
+      product_id: "ID del producto",
+      name: "Nombre del producto",
+      presentation: "Presentación",
+      content_ml: "Contenido (ml)",
+      sale_price: "Precio unitario (MXN)",
+      status: "Estado",
+      product_name: "Nombre del producto",
+      branch_name: "Sucursal",
+      stock: "Existencias actuales",
+      minimum_stock: "Existencias mínimas",
+      last_update: "Última actualización",
+      movement_id: "ID del movimiento",
+      type: "Tipo de movimiento",
+      quantity: "Cantidad de unidades",
+      reason: "Motivo del movimiento",
+      import_id: "ID de importación",
+      document_number: "Número de documento",
+      supplier_id: "ID del proveedor",
+      import_date: "Fecha de importación"
+    };
+
+    const columnas: [string, string][] =
+      config.columnas.map(([campo, nombre]) => [
+        campo, encabezados[campo] ?? nombre
+      ]);
+
+    if (modulo === "inventory" || modulo === "lowstock") {
+      columnas.push(
+        ["estado_stock", "Estado de existencias"],
+        ["faltantes", "Unidades faltantes"]
+      );
+    }
+
+    function escapar(valor: unknown): string {
+      if (valor === null || valor === undefined) return '""';
+
+      if (typeof valor === "number" && Number.isFinite(valor)) {
+        return String(valor);
+      }
+
+      let texto = String(valor);
+
+      if (/^[\s]*[=+\-@]/.test(texto) || /^[\t\r\n]/.test(texto)) {
         texto = "'" + texto;
       }
 
       return '"' + texto.replace(/"/g, '""') + '"';
     }
 
-    const encabezados = config.columnas
+    function formatear(campo: string, fila: Registro): unknown {
+      const valor = fila[campo];
+
+      const stock = Number(fila.stock);
+      const minimo = Number(fila.minimum_stock);
+
+      const stockValido =
+        fila.stock != null &&
+        fila.minimum_stock != null &&
+        Number.isFinite(stock) &&
+        Number.isFinite(minimo);
+
+      if (campo === "estado_stock") {
+        if (!stockValido) return "";
+        if (stock === 0) return "Agotado";
+        if (stock <= minimo) return "Stock bajo";
+        return "Disponible";
+      }
+
+      if (campo === "faltantes") {
+        return stockValido ? Math.max(0, minimo - stock) : "";
+      }
+
+      if (valor == null || valor === "") return "";
+
+      if (campo === "sale_price") {
+        const precio = Number(valor);
+        return Number.isFinite(precio) ? precio.toFixed(2) : "";
+      }
+
+      if (["stock", "minimum_stock", "quantity", "content_ml"].includes(campo)) {
+        const numero = Number(valor);
+        return Number.isFinite(numero) ? numero : "";
+      }
+
+      if (["last_update", "import_date"].includes(campo)) {
+        const fecha = String(valor);
+        const partes = fecha.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+        if (partes) {
+          return `${partes[3]}/${partes[2]}/${partes[1]}`;
+        }
+
+        return fecha;
+      }
+
+      return mostrar(valor).replace("En transito", "En tránsito");
+    }
+
+    const separador = ",";
+
+    const cabecera = columnas
       .map(([, nombre]) => escapar(nombre))
-      .join(",");
+      .join(separador);
 
     const registros = visibles.map(fila =>
-      config.columnas
-        .map(([campo]) => escapar(fila[campo]))
-        .join(",")
+      columnas.map(([campo]) =>
+        escapar(formatear(campo, fila))
+      ).join(separador)
     );
 
     const contenido = "\uFEFF" +
-      [encabezados, ...registros].join("\r\n");
+      [cabecera, ...registros].join("\r\n") + "\r\n";
 
+    const ahora = new Date();
+
+    const fecha = [
+      ahora.getFullYear(),
+      String(ahora.getMonth() + 1).padStart(2, "0"),
+      String(ahora.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const hora =
+      String(ahora.getHours()).padStart(2, "0") +
+      String(ahora.getMinutes()).padStart(2, "0") +
+      String(ahora.getSeconds()).padStart(2, "0");
+
+    const sucursales = Array.from(new Set(
+      visibles.map(f => String(f.branch_name ?? "")).filter(Boolean)
+    ));
+
+    const sucursal = sucursales.length === 1
+      ? sucursales[0]
+      : sucursales.length > 1
+        ? "Varias-sucursales"
+        : "General";
+
+    const nombreSucursal = sucursal
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .slice(0, 60);
+
+    if (formato === "xlsx") {
+      try {
+        const ExcelJS = await import("exceljs");
+        const libro = new ExcelJS.Workbook();
+
+        libro.creator = "FRIJA BREWERY";
+        libro.created = ahora;
+
+        const hoja = libro.addWorksheet("Reporte", {
+          views: [{ state: "frozen", ySplit: 7 }],
+          properties: { defaultRowHeight: 22 }
+        });
+
+        const ultima = columnas.length;
+
+        hoja.mergeCells(1, 1, 2, ultima);
+        const tituloEmpresa = hoja.getCell("A1");
+
+        tituloEmpresa.value = "FRIJA BREWERY";
+        tituloEmpresa.font = {
+          name: "Calibri",
+          size: 24,
+          bold: true,
+          color: { argb: "FFD9A441" }
+        };
+
+        tituloEmpresa.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF29312D" }
+        };
+
+        tituloEmpresa.alignment = {
+          vertical: "middle",
+          horizontal: "center"
+        };
+
+        hoja.mergeCells(3, 1, 3, ultima);
+        hoja.getCell("A3").value = titulo.toUpperCase();
+        hoja.getCell("A3").font = {
+          size: 16,
+          bold: true,
+          color: { argb: "FF29312D" }
+        };
+
+        hoja.mergeCells(4, 1, 4, ultima);
+        hoja.getCell("A4").value =
+          `Sucursal: ${sucursal} | Generado: ${ahora.toLocaleString("es-MX")}`;
+
+        hoja.mergeCells(5, 1, 5, ultima);
+        hoja.getCell("A5").value =
+          `Registros exportados: ${visibles.length}`;
+
+        hoja.mergeCells(6, 1, 6, ultima);
+        hoja.getCell("A6").value =
+          `Busqueda: ${busqueda || "Todas"} | Filtro: ${filtro ? mostrar(filtro) : "Todos"}`;
+
+        const cabeceraExcel = hoja.getRow(7);
+
+        cabeceraExcel.values = columnas.map(
+          ([, nombre]) => nombre
+        );
+
+        cabeceraExcel.height = 32;
+
+        cabeceraExcel.eachCell(celda => {
+          celda.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF39423B" }
+          };
+
+          celda.font = {
+            bold: true,
+            color: { argb: "FFD9A441" }
+          };
+
+          celda.alignment = {
+            vertical: "middle",
+            horizontal: "center",
+            wrapText: true
+          };
+        });
+
+        visibles.forEach((registro, indice) => {
+          const filaExcel = hoja.addRow(
+            columnas.map(([campo]) => {
+              const valor = formatear(campo, registro);
+
+              if (campo === "sale_price" && valor !== "") {
+                return Number(valor);
+              }
+
+              if (typeof valor === "number") {
+                return valor;
+              }
+
+              if (["last_update", "import_date"].includes(campo)) {
+                const partes = String(valor).match(
+                  /^(\d{2})\/(\d{2})\/(\d{4})$/
+                );
+
+                if (partes) {
+                  return new Date(Date.UTC(
+                    Number(partes[3]),
+                    Number(partes[2]) - 1,
+                    Number(partes[1])
+                  ));
+                }
+              }
+
+              return String(valor ?? "");
+            })
+          );
+
+          filaExcel.eachCell((celda, numero) => {
+            const campo = columnas[numero - 1][0];
+
+            celda.font = {
+              name: "Calibri",
+              size: 11,
+              color: { argb: "FF29312D" }
+            };
+
+            celda.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: {
+                argb: indice % 2 === 0
+                  ? "FFF0F4F1"
+                  : "FFFFFFFF"
+              }
+            };
+
+            celda.border = {
+              bottom: {
+                style: "thin",
+                color: { argb: "FFDCE3DD" }
+              }
+            };
+
+            celda.alignment = {
+              vertical: "middle",
+              wrapText: true
+            };
+
+            if (campo === "sale_price") {
+              celda.numFmt = '"$"#,##0.00';
+            }
+
+            if (["last_update", "import_date"].includes(campo)) {
+              celda.numFmt = "dd/mm/yyyy";
+            }
+
+            if (typeof celda.value === "number" &&
+                campo !== "sale_price") {
+              celda.numFmt = "#,##0";
+            }
+
+            const estados: Record<string, string> = {
+              "Agotado": "FFFADADA",
+              "Stock bajo": "FFFFE8B0",
+              "Disponible": "FFD8EEDC",
+              "Activo": "FFD8EEDC",
+              "Inactivo": "FFFADADA",
+              "Recibido": "FFD8EEDC",
+              "Pendiente": "FFFFE8B0",
+              "Cancelado": "FFFADADA",
+              "En tránsito": "FFDCEAF7"
+            };
+
+            if (["estado_stock", "status"].includes(campo)) {
+              const color = estados[String(celda.value)];
+
+              if (color) {
+                celda.fill = {
+                  type: "pattern",
+                  pattern: "solid",
+                  fgColor: { argb: color }
+                };
+
+                celda.font = {
+                  bold: true,
+                  color: { argb: "FF29312D" }
+                };
+              }
+            }
+          });
+        });
+
+        hoja.autoFilter = {
+          from: { row: 7, column: 1 },
+          to: { row: 7 + visibles.length, column: ultima }
+        };
+
+        columnas.forEach(([campo, nombre], indice) => {
+          const longitud = Math.max(
+            nombre.length,
+            ...visibles.map(f =>
+              String(formatear(campo, f) ?? "").length
+            )
+          );
+
+          hoja.getColumn(indice + 1).width =
+            Math.min(55, Math.max(16, longitud + 4));
+        });
+
+        const resumen = libro.addWorksheet("Resumen");
+
+        resumen.columns = [
+          { header: "Indicador", width: 38 },
+          { header: "Resultado", width: 30 }
+        ];
+
+        resumen.addRow(["Empresa", "FRIJA BREWERY"]);
+        resumen.addRow(["Reporte", titulo]);
+        resumen.addRow(["Sucursal", sucursal]);
+        resumen.addRow(["Registros exportados", visibles.length]);
+
+        if (modulo === "inventory" || modulo === "lowstock") {
+          const existencias = visibles.map(f =>
+            formatear("stock", f)
+          ).filter((v): v is number => typeof v === "number");
+
+          const faltantes = visibles.map(f =>
+            formatear("faltantes", f)
+          ).filter((v): v is number => typeof v === "number");
+
+          resumen.addRow([
+            "Total de unidades",
+            existencias.reduce((a, b) => a + b, 0)
+          ]);
+
+          resumen.addRow([
+            "Productos agotados",
+            visibles.filter(f =>
+              formatear("estado_stock", f) === "Agotado"
+            ).length
+          ]);
+
+          resumen.addRow([
+            "Productos con stock bajo",
+            visibles.filter(f =>
+              formatear("estado_stock", f) === "Stock bajo"
+            ).length
+          ]);
+
+          resumen.addRow([
+            "Total de unidades faltantes",
+            faltantes.reduce((a, b) => a + b, 0)
+          ]);
+
+          resumen.addRow([
+            "Registros sin datos completos de stock",
+            visibles.length - faltantes.length
+          ]);
+        }
+
+        if (modulo === "products") {
+          resumen.addRow([
+            "Productos activos",
+            visibles.filter(f => f.status === "ACTIVE").length
+          ]);
+
+          resumen.addRow([
+            "Productos inactivos",
+            visibles.filter(f => f.status === "INACTIVE").length
+          ]);
+        }
+
+        if (modulo === "movements" || modulo === "imports") {
+          const campo = modulo === "movements" ? "type" : "status";
+
+          const grupos = Array.from(new Set(
+            visibles.map(f => String(f[campo] ?? ""))
+          ));
+
+          grupos.forEach(grupo => {
+            resumen.addRow([
+              mostrar(grupo),
+              visibles.filter(f =>
+                String(f[campo] ?? "") === grupo
+              ).length
+            ]);
+          });
+        }
+
+        resumen.getRow(1).eachCell(celda => {
+          celda.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF29312D" }
+          };
+
+          celda.font = {
+            bold: true,
+            color: { argb: "FFD9A441" }
+          };
+        });
+
+        resumen.eachRow((fila, numero) => {
+          if (numero === 1) return;
+
+          fila.eachCell(celda => {
+            celda.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: {
+                argb: numero % 2 === 0
+                  ? "FFF0F4F1"
+                  : "FFFFFFFF"
+              }
+            };
+          });
+        });
+
+        try {
+          const respuesta = await fetch("/Images/logo_gral.png");
+
+          if (respuesta.ok) {
+            const imagen = await respuesta.arrayBuffer();
+
+            const logo = libro.addImage({
+              buffer: imagen,
+              extension: "png"
+            });
+
+            hoja.addImage(logo, {
+              tl: { col: 0.1, row: 0.1 },
+              ext: { width: 110, height: 38 }
+            });
+          }
+        } catch {
+          // El reporte puede generarse sin el logotipo.
+        }
+
+        const buffer = await libro.xlsx.writeBuffer();
+
+        const archivoExcel = new Blob(
+          [new Uint8Array(buffer)],
+          {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          }
+        );
+
+        const urlExcel = URL.createObjectURL(archivoExcel);
+        const enlaceExcel = document.createElement("a");
+
+        enlaceExcel.href = urlExcel;
+        enlaceExcel.download =
+          `FRIJA-${nombres[modulo]}-${nombreSucursal}-${fecha}-${hora}.xlsx`;
+
+        document.body.appendChild(enlaceExcel);
+        enlaceExcel.click();
+        enlaceExcel.remove();
+
+        setTimeout(() => URL.revokeObjectURL(urlExcel), 1000);
+
+      } catch (err) {
+        console.error(err);
+        alert("No se pudo generar el reporte Excel.");
+      }
+
+      return;
+    }
     const archivo = new Blob([contenido], {
       type: "text/csv;charset=utf-8;"
     });
@@ -345,7 +838,7 @@ export default function OperationsTable({
 
     enlace.href = url;
     enlace.download =
-      `${modulo}-${new Date().toISOString().slice(0, 10)}.csv`;
+      `FRIJA-${nombres[modulo]}-${nombreSucursal}-${fecha}-${hora}.csv`;
 
     document.body.appendChild(enlace);
     enlace.click();
@@ -353,7 +846,6 @@ export default function OperationsTable({
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-
   const inputClase =
     "rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
 
@@ -383,12 +875,20 @@ export default function OperationsTable({
         <button
           type="button"
           disabled={cargando || !!error || visibles.length === 0}
-          onClick={exportarCSV}
+          onClick={() => void exportarReporte("csv")}
           className="rounded-xl bg-[#d9a441] px-4 py-3 font-semibold text-black hover:brightness-110 disabled:opacity-40"
         >
-          Exportar CSV
+          Descargar reporte CSV
         </button>
 
+        <button
+          type="button"
+          disabled={cargando || !!error || visibles.length === 0}
+          onClick={() => void exportarReporte("xlsx")}
+          className="rounded-xl border border-[#d9a441]/50 bg-[#39423b] px-4 py-3 font-semibold text-[#d9a441] hover:bg-[#434d45] disabled:opacity-40"
+        >
+          Descargar Excel
+        </button>
         <input
           className={inputClase}
           placeholder="Buscar registros..."
