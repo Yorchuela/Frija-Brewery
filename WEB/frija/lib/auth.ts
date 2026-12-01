@@ -9,9 +9,11 @@ const EXPIRES_KEY = "token_expires_at";
 
 // Las claves deben coincidir con el enum `role` de la tabla users
 // (ADMIN, MANAGER, SALES, INVENTORY, CUSTOMER): es el rol que viaja en el token.
-// MANAGER e INVENTORY todavía no tienen panel propio.
+// Rutas de acceso para los cinco roles del sistema.
 const RUTAS_POR_ROL: Record<string, string> = {
   ADMIN: "/MainAdmin",
+  MANAGER: "/MainManager",
+  INVENTORY: "/MainInventory",
   SALES: "/MainSeller",
   CUSTOMER: "/MainClient",
 };
