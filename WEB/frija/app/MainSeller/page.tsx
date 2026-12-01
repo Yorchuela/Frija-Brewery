@@ -21,7 +21,7 @@ const modulosPuntoDeVenta: TarjetaRecurso[] = [
     id: "historial-ventas",
     titulo: "Historial de Ventas",
     imagen: "/Images/icons/history.png",
-    href: "/MainSeller/PointOfSale/SalesHistory",
+    href: "/MainSeller/SalesHistory",
   },
   {
     id: "clientes",

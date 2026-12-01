@@ -60,3 +60,14 @@ export interface ProductoAPI {
   sale_price: string;
   status: string;
 }
+
+// Cliente visto desde el punto de venta (GET /customers): solo datos de contacto.
+export interface ClienteAPI {
+  user_id: number;
+  first_name: string;
+  paternal_last_name: string;
+  maternal_last_name: string | null;
+  email: string;
+  phone: string | null;
+  status: string;
+}

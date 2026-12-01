@@ -1,16 +1,12 @@
 import { Suspense } from "react";
-import EditarUsuario from "./editar_usuario";
+import EditarCliente from "./editar_cliente";
 
-// El id del usuario solo se conoce al abrir la página, así que el formulario
-// (que usa useParams) va dentro de <Suspense>, como exige cacheComponents.
-export default function EditarUsuarioPage() {
+// useParams solo tiene valor al abrir la página, así que va dentro de
+// <Suspense>, como exige cacheComponents.
+export default function EditarClientePage() {
   return (
-    <Suspense
-      fallback={
-        <p className="p-8 text-sm text-gray-400">Cargando usuario...</p>
-      }
-    >
-      <EditarUsuario />
+    <Suspense fallback={<p className="p-8 text-sm text-gray-400">Cargando cliente...</p>}>
+      <EditarCliente />
     </Suspense>
   );
 }

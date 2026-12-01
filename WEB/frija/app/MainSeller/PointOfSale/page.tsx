@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import {
+  apiGet,
+  ClienteAPI,
+  esCancelacion,
+  ProductoAPI,
+  SesionExpirada,
+} from "@/lib/api";
 
 interface Producto {
   id: number;
   nombre: string;
   unidad: string;
-  precio: number;
+  centavos: number; // precio de venta en centavos (sin errores de float)
 }
 
 interface ItemCarrito {
@@ -15,19 +24,60 @@ interface ItemCarrito {
   cantidad: number;
 }
 
-const productos: Producto[] = Array.from({ length: 8 }, (_, i) => ({
-  id: i + 1,
-  nombre: `Producto ${i + 1}`,
-  unidad: "Unidad: Cop",
-  precio: 250,
-}));
+interface Cliente {
+  id: number;
+  nombre: string;
+}
 
-const clientes = ["Cliente_1", "Cliente_2", "Cliente_3"];
+type MetodoPago = "CASH" | "CARD" | "TRANSFER";
 
-const TASA_IVA = 0.16;
+const METODOS_PAGO: { valor: MetodoPago; etiqueta: string }[] = [
+  { valor: "CASH", etiqueta: "Efectivo" },
+  { valor: "CARD", etiqueta: "Tarjeta" },
+  { valor: "TRANSFER", etiqueta: "Transferencia" },
+];
 
-const formatoMoneda = (valor: number) =>
-  valor.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+// Mismo IVA y mismo redondeo que SaleCalculator en la API: si el total no
+// coincide al centavo con el suyo, la API rechaza el pago.
+const IVA_PORCENTAJE = 16;
+
+/** "35.00" (DECIMAL de la API) -> 3500 */
+const aCentavos = (valor: string) => Math.round(Number(valor) * 100);
+
+const formatoMoneda = (centavos: number) =>
+  (centavos / 100).toLocaleString("es-MX", {
+    style: "currency",
+    currency: "MXN",
+  });
+
+/** Mensajes de la API traducidos para el vendedor. */
+function mensajeVenta(error: string): string {
+  let m = error.match(
+    /^Insufficient stock for (.+): (\d+) available, (\d+) requested$/
+  );
+  if (m) return `No hay suficiente ${m[1]}: quedan ${m[2]}, pediste ${m[3]}.`;
+
+  m = error.match(/^Payments add up to (.+) but the sale total is (.+)$/);
+  if (m) {
+    return `Los pagos suman $${m[1]} y el total es $${m[2]}. Recarga la página por si cambió algún precio.`;
+  }
+
+  m = error.match(/^(.+) is not available for sale$/);
+  if (m) return `${m[1]} ya no está a la venta.`;
+
+  const conocidos: Record<string, string> = {
+    "Customer not found or inactive": "El cliente no existe o está inactivo.",
+    "Seller has no branch assigned":
+      "Tu usuario no tiene sucursal asignada; contacta al administrador.",
+    "Seller branch is not active": "Tu sucursal no está activa.",
+    "Seller not found or inactive": "Tu usuario de vendedor no está activo.",
+    "Only SALES users can register sales":
+      "Solo los vendedores pueden registrar ventas.",
+    "The inventory server of this branch is read-only; the sale was not registered":
+      "El inventario de la sucursal no está disponible; intenta más tarde.",
+  };
+  return conocidos[error] ?? error;
+}
 
 /* ICONOS */
 function IconoCerveza({ className = "" }: { className?: string }) {
@@ -78,8 +128,93 @@ function IconoUsuario({ className = "" }: { className?: string }) {
 }
 
 export default function NuevaVentaPage() {
+  const router = useRouter();
+  const [productos, setProductos] = useState<Producto[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
-  const [cliente, setCliente] = useState(clientes[0]);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  // "" = público general (la venta se guarda con customer_id null)
+  const [clienteId, setClienteId] = useState("");
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>("CASH");
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(
+    null
+  );
+
+  // Clientes activos (GET /customers). Si fallan, se puede vender a público general.
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    apiGet<ClienteAPI[]>("/customers", token, controller.signal)
+      .then((lista) =>
+        setClientes(
+          lista
+            .filter((c) => c.status === "ACTIVE")
+            .map((c) => ({
+              id: c.user_id,
+              nombre: [c.first_name, c.paternal_last_name, c.maternal_last_name]
+                .filter(Boolean)
+                .join(" "),
+            }))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+        )
+      )
+      .catch((err) => {
+        if (esCancelacion(err) || err instanceof SesionExpirada) return;
+        setAviso({
+          tipo: "error",
+          texto: "No se pudieron cargar los clientes; puedes vender a público general.",
+        });
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  // Productos reales de la base (GET /products); solo los activos se venden.
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    apiGet<ProductoAPI[]>("/products", token, controller.signal)
+      .then((lista) => {
+        setProductos(
+          lista
+            .filter((p) => p.status === "ACTIVE")
+            .map((p) => ({
+              id: p.product_id,
+              nombre: p.name,
+              unidad: `${p.presentation} · ${p.content_ml} ml`,
+              // DECIMAL llega como string ("35.00") para no perder precisión
+              centavos: aCentavos(p.sale_price),
+            }))
+        );
+      })
+      .catch((err) => {
+        if (esCancelacion(err)) return;
+        if (err instanceof SesionExpirada) {
+          clearSession();
+          router.replace("/");
+          return;
+        }
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Ocurrió un error al cargar los productos."
+        );
+      })
+      .finally(() => setCargando(false));
+
+    return () => controller.abort();
+  }, [router]);
 
   const agregarProducto = (producto: Producto) => {
     setCarrito((prev) => {
@@ -109,19 +244,74 @@ export default function NuevaVentaPage() {
     setCarrito((prev) => prev.filter((i) => i.producto.id !== id));
   };
 
+  // Todo en centavos enteros, con el redondeo de SaleCalculator::totals()
   const { subtotal, iva, total } = useMemo(() => {
     const sub = carrito.reduce(
-      (acc, i) => acc + i.producto.precio * i.cantidad,
+      (acc, i) => acc + i.producto.centavos * i.cantidad,
       0
     );
-    return { subtotal: sub, iva: sub * TASA_IVA, total: sub * (1 + TASA_IVA) };
+    const impuesto = Math.floor((sub * IVA_PORCENTAJE + 50) / 100);
+    return { subtotal: sub, iva: impuesto, total: sub + impuesto };
   }, [carrito]);
 
-  const registrarVenta = () => {
-    if (carrito.length === 0) return;
-    // TODO: enviar { cliente, carrito, subtotal, iva, total } al backend
-    console.log("Venta registrada", { cliente, carrito, subtotal, iva, total });
-    setCarrito([]);
+  const registrarVenta = async () => {
+    if (carrito.length === 0 || enviando) return;
+
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    setEnviando(true);
+    setAviso(null);
+
+    try {
+      // Precios, IVA, sucursal y vendedor los pone la API; aquí solo qué y cómo se paga
+      const respuesta = await fetch(`${API_URL}/sales`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({
+          customer_id: clienteId === "" ? null : Number(clienteId),
+          items: carrito.map((i) => ({
+            product_id: i.producto.id,
+            quantity: i.cantidad,
+          })),
+          payments: [{ method: metodoPago, amount: total / 100 }],
+        }),
+      });
+
+      if (respuesta.status === 401) {
+        clearSession();
+        router.replace("/");
+        return;
+      }
+
+      const resultado = await respuesta.json().catch(() => ({}));
+
+      if (!respuesta.ok) {
+        setAviso({
+          tipo: "error",
+          texto: mensajeVenta(resultado.error ?? "No se pudo registrar la venta."),
+        });
+        return;
+      }
+
+      setAviso({
+        tipo: "ok",
+        texto: `Venta #${resultado.ID} registrada por ${formatoMoneda(total)}.`,
+      });
+      setCarrito([]);
+      setClienteId("");
+      setMetodoPago("CASH");
+    } catch {
+      setAviso({
+        tipo: "error",
+        texto: "No hay conexión con el servidor; la venta no se registró.",
+      });
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -147,6 +337,22 @@ export default function NuevaVentaPage() {
             aria-label="Productos"
             className="flex-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 w-full"
           >
+            {cargando && (
+              <p className="col-span-full text-sm italic text-gray-600">
+                Cargando productos...
+              </p>
+            )}
+
+            {!cargando && error && (
+              <p className="col-span-full text-sm text-red-700">{error}</p>
+            )}
+
+            {!cargando && !error && productos.length === 0 && (
+              <p className="col-span-full text-sm italic text-gray-600">
+                No hay productos activos registrados.
+              </p>
+            )}
+
             {productos.map((producto) => {
               const enCarrito = carrito.some(
                 (i) => i.producto.id === producto.id
@@ -173,6 +379,9 @@ export default function NuevaVentaPage() {
                     <span className="text-sm">{producto.nombre}</span>
                     <span className="text-[9px] text-gray-600">
                       {producto.unidad}
+                    </span>
+                    <span className="text-[10px] font-medium">
+                      {formatoMoneda(producto.centavos)}
                     </span>
                   </span>
                 </button>
@@ -215,7 +424,7 @@ export default function NuevaVentaPage() {
                           {producto.nombre}
                         </p>
                         <p className="text-[8px] italic text-gray-600">
-                          {formatoMoneda(producto.precio)}
+                          {formatoMoneda(producto.centavos)}
                         </p>
                       </div>
                     </div>
@@ -241,7 +450,7 @@ export default function NuevaVentaPage() {
                     </div>
 
                     <span className="text-right text-xs">
-                      {formatoMoneda(producto.precio * cantidad)}
+                      {formatoMoneda(producto.centavos * cantidad)}
                     </span>
 
                     <button
@@ -280,26 +489,59 @@ export default function NuevaVentaPage() {
                 </label>
                 <select
                   id="cliente"
-                  value={cliente}
-                  onChange={(e) => setCliente(e.target.value)}
-                  className="flex-1 bg-[#d9d9d2] rounded-full px-3 py-0.5 text-[10px] outline-none"
+                  value={clienteId}
+                  onChange={(e) => setClienteId(e.target.value)}
+                  className="flex-1 min-w-0 bg-[#d9d9d2] rounded-full px-3 py-0.5 text-[10px] outline-none"
                 >
+                  <option value="">Público general</option>
                   {clientes.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Método de pago: se paga el total completo al vender */}
+              <div className="mx-3 mb-3 bg-[#c9c9c1] rounded-md px-3 py-2 flex items-center gap-2">
+                <label htmlFor="metodo-pago" className="text-[10px] italic">
+                  Pago
+                </label>
+                <select
+                  id="metodo-pago"
+                  value={metodoPago}
+                  onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+                  className="flex-1 min-w-0 bg-[#d9d9d2] rounded-full px-3 py-0.5 text-[10px] outline-none"
+                >
+                  {METODOS_PAGO.map((m) => (
+                    <option key={m.valor} value={m.valor}>
+                      {m.etiqueta}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
+            {aviso && (
+              <p
+                role={aviso.tipo === "error" ? "alert" : "status"}
+                className={`w-full text-center text-xs rounded-md px-3 py-2 ${
+                  aviso.tipo === "ok"
+                    ? "bg-[#d7ebdf] text-[#2f6b4f]"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                {aviso.texto}
+              </p>
+            )}
+
             <button
               type="button"
               onClick={registrarVenta}
-              disabled={carrito.length === 0}
+              disabled={carrito.length === 0 || enviando}
               className="bg-[#2f6b4f] text-white font-medium rounded-md px-10 py-4 hover:bg-[#d9a441] hover:text-[#120f0d] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2f6b4f] disabled:hover:text-white transition-colors"
             >
-              Registrar Venta
+              {enviando ? "Registrando..." : "Registrar Venta"}
             </button>
           </aside>
         </div>
