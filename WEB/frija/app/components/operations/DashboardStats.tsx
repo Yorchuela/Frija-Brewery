@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import InventoryCharts from "./InventoryCharts";
+import { useToast } from "../ToastProvider";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 import type {
@@ -13,6 +14,7 @@ import type {
 
 export default function DashboardStats() {
   const router = useRouter();
+  const { notify } = useToast();
 
   const [productos, setProductos] = useState<ProductoAPI[]>([]);
   const [inventario, setInventario] = useState<InventarioAPI[]>([]);
@@ -65,6 +67,14 @@ export default function DashboardStats() {
             i.filter(x => Number(x.branch_id) === id)
           );
           setSucursal(s.name);
+
+          if (actualizar > 0) {
+            notify({
+              type: "info",
+              title: "Información actualizada",
+              message: "Los indicadores se consultaron correctamente."
+            });
+          }
         }
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -73,6 +83,16 @@ export default function DashboardStats() {
           clearSession();
           router.replace("/");
           return;
+        }
+
+        if (actualizar > 0) {
+          notify({
+            type: "error",
+            title: "Error de actualización",
+            message: err instanceof Error
+              ? err.message
+              : "No se pudo consultar el servidor."
+          });
         }
 
         setError(
@@ -90,7 +110,7 @@ export default function DashboardStats() {
     void cargar();
 
     return () => controller.abort();
-  }, [router, actualizar]);
+  }, [router, actualizar, notify]);
 
   function numeroValido(valor: unknown): number | null {
     if (valor == null || String(valor).trim() === "") return null;

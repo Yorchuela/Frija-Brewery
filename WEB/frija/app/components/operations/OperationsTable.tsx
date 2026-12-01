@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "../ToastProvider";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 
@@ -375,6 +376,7 @@ export default function OperationsTable({
   modulo: Modulo;
 }) {
   const router = useRouter();
+  const { notify } = useToast();
   const config = CONFIG[modulo];
 
   const [datos, setDatos] = useState<Registro[]>([]);
@@ -620,6 +622,7 @@ export default function OperationsTable({
   );
 
   async function exportarReporte(formato: "csv" | "xlsx") {
+    try {
     const nombres = {
       products: "Catalogo-de-productos",
       inventory: "Reporte-de-inventario",
@@ -1126,9 +1129,19 @@ export default function OperationsTable({
 
         setTimeout(() => URL.revokeObjectURL(urlExcel), 1000);
 
+        notify({
+          type: "success",
+          title: "Reporte Excel generado",
+          message: `Se solicitó la descarga del archivo Excel con ${visibles.length} registros.`
+        });
+
       } catch (err) {
         console.error(err);
-        alert("No se pudo generar el reporte Excel.");
+        notify({
+          type: "error",
+          title: "Error de exportación",
+          message: "No se pudo generar el reporte Excel. Inténtalo nuevamente."
+        });
       }
 
       return;
@@ -1149,7 +1162,23 @@ export default function OperationsTable({
     enlace.remove();
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    notify({
+      type: "success",
+      title: "Reporte CSV generado",
+      message: `Se solicitó la descarga del archivo CSV con ${visibles.length} registros.`
+    });
+    } catch (err) {
+      console.error(err);
+
+      notify({
+        type: "error",
+        title: "Error de exportación",
+        message: "No se pudo generar el reporte. Inténtalo nuevamente."
+      });
+    }
   }
+
   const inputClase =
     "rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
 

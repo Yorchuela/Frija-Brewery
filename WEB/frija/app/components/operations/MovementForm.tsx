@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "../ToastProvider";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 import type { ProductoAPI, InventarioAPI, SucursalAPI } from "@/lib/api";
@@ -16,6 +17,7 @@ const TITULOS: Record<Tipo, string> = {
 
 export default function MovementForm({ tipo }: { tipo: Tipo }) {
   const router = useRouter();
+  const { notify } = useToast();
 
   const [productos, setProductos] = useState<ProductoAPI[]>([]);
   const [inventario, setInventario] = useState<InventarioAPI[]>([]);
@@ -78,6 +80,14 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
           setProductos(p.filter(x => x.status === "ACTIVE"));
           setInventario(i.filter(x => Number(x.branch_id) === id));
           setSucursal(s);
+
+          if (actualizar > 0) {
+            notify({
+              type: "info",
+              title: "Inventario actualizado",
+              message: "Los productos y existencias se consultaron correctamente."
+            });
+          }
         }
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -89,6 +99,16 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
         }
 
         setError(err instanceof Error ? err.message : "Error de conexión.");
+
+        if (actualizar > 0) {
+          notify({
+            type: "error",
+            title: "Error de actualización",
+            message: err instanceof Error
+              ? err.message
+              : "No se pudo consultar la información del inventario."
+          });
+        }
       } finally {
         if (!controller.signal.aborted) setCargando(false);
       }
@@ -96,7 +116,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
 
     void cargar();
     return () => controller.abort();
-  }, [router, actualizar]);
+  }, [router, actualizar, notify]);
 
   const registro = inventario.find(
     x => Number(x.product_id) === Number(producto)
@@ -138,6 +158,13 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
     "w-full rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
 
   function limpiar() {
+    if (producto || cantidad || motivo || mensaje) {
+      notify({
+        type: "info",
+        title: "Formulario limpiado",
+        message: "Los campos están listos para una nueva revisión."
+      });
+    }
     setProducto("");
     setCantidad("");
     setMotivo("");
@@ -172,7 +199,15 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
           className="max-w-3xl space-y-5 rounded-xl border border-gray-800 bg-[#2a302b] p-6"
           onSubmit={e => {
             e.preventDefault();
-            if (!valido) return;
+
+            if (!valido) {
+              notify({
+                type: "warning",
+                title: "Revisa el formulario",
+                message: "Comprueba los campos y las existencias disponibles."
+              });
+              return;
+            }
             setMensaje("");
             setConfirmar(true);
           }}
@@ -407,6 +442,13 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
                   if (!valido) return;
 
                   setConfirmar(false);
+
+                  notify({
+                    type: "success",
+                    title: "Revisión completada",
+                    message: "El movimiento fue validado. No se modificó la base de datos."
+                  });
+
                   setMensaje(
                     "Revisión completada correctamente. No se realizaron cambios en la base de datos."
                   );
