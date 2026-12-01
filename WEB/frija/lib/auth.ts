@@ -7,10 +7,13 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 const TOKEN_KEY = "token";
 const EXPIRES_KEY = "token_expires_at";
 
+// Las claves deben coincidir con el enum `role` de la tabla users
+// (ADMIN, MANAGER, SALES, INVENTORY, CUSTOMER): es el rol que viaja en el token.
+// MANAGER e INVENTORY todavía no tienen panel propio.
 const RUTAS_POR_ROL: Record<string, string> = {
   ADMIN: "/MainAdmin",
-  SELLER: "/MainSeller",
-  CLIENT: "/MainClient",
+  SALES: "/MainSeller",
+  CUSTOMER: "/MainClient",
 };
 
 /** Ruta del panel que le corresponde a un rol, o null si no es válido. */
