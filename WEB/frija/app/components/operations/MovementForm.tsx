@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../ToastProvider";
+import FrijaSkeleton from "../FrijaSkeleton";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 import type { ProductoAPI, InventarioAPI, SucursalAPI } from "@/lib/api";
@@ -189,7 +190,10 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
       </button>
 
       {cargando ? (
-        <p>Cargando productos y existencias...</p>
+        <FrijaSkeleton
+          tipo="formulario"
+          mensaje="Consultando productos y existencias..."
+        />
       ) : error ? (
         <p role="alert" className="rounded-xl bg-red-500/10 p-4 text-red-300">
           {error}

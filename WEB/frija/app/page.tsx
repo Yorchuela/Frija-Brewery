@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import FrijaLoader from "./components/FrijaLoader";
 import {
   API_URL,
   decodeToken,
@@ -109,6 +110,16 @@ export default function Home() {
       setLoading(false);
     }
   };
+
+  if (loading) {
+    return (
+      <FrijaLoader
+        pantallaCompleta
+        titulo="Verificando credenciales..."
+        mensaje="Estableciendo conexión segura con el sistema"
+      />
+    );
+  }
 
   return (
     <div className="relative isolate -mt-24 flex min-h-screen flex-1 flex-col items-center justify-center overflow-hidden px-4 pb-8 pt-24">

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useSyncExternalStore } from "react";
+import FrijaLoader from "./FrijaLoader";
 import { usePathname, useRouter } from "next/navigation";
 import { clearSession, getRole, rutaPorRol } from "@/lib/auth";
 
@@ -38,9 +39,11 @@ export default function RoleGuard(props: RoleGuardProps) {
 
 function Verificando() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-sm text-gray-400">Verificando acceso...</p>
-    </div>
+    <FrijaLoader
+      pantallaCompleta
+      titulo="Verificando acceso..."
+      mensaje="Preparando tu espacio de trabajo"
+    />
   );
 }
 

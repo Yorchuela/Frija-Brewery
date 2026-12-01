@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import InventoryCharts from "./InventoryCharts";
 import { useToast } from "../ToastProvider";
+import FrijaSkeleton from "../FrijaSkeleton";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 import type {
@@ -257,9 +258,10 @@ export default function DashboardStats() {
       </div>
 
       {cargando ? (
-        <p role="status" className="text-gray-400">
-          Cargando indicadores...
-        </p>
+        <FrijaSkeleton
+          tipo="indicadores"
+          mensaje="Consultando indicadores de la sucursal..."
+        />
       ) : error ? (
         <p role="alert" className="rounded-xl bg-red-500/10 p-4 text-red-300">
           {error}

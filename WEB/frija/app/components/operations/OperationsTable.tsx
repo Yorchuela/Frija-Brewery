@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../ToastProvider";
+import FrijaSkeleton from "../FrijaSkeleton";
+import FrijaLoader from "../FrijaLoader";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 
@@ -382,6 +384,7 @@ export default function OperationsTable({
   const [datos, setDatos] = useState<Registro[]>([]);
   const [catalogo, setCatalogo] = useState<Registro[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [exportando, setExportando] = useState<"csv" | "xlsx" | null>(null);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("");
@@ -622,6 +625,18 @@ export default function OperationsTable({
   );
 
   async function exportarReporte(formato: "csv" | "xlsx") {
+    if (exportando !== null) return;
+
+    setExportando(formato);
+
+    try {
+      await generarReporte(formato);
+    } finally {
+      setExportando(null);
+    }
+  }
+
+  async function generarReporte(formato: "csv" | "xlsx") {
     try {
     const nombres = {
       products: "Catalogo-de-productos",
@@ -1207,20 +1222,30 @@ export default function OperationsTable({
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
-          disabled={cargando || !!error || visibles.length === 0}
+          disabled={cargando || exportando !== null || !!error || visibles.length === 0}
           onClick={() => void exportarReporte("csv")}
           className="rounded-xl bg-[#d9a441] px-4 py-3 font-semibold text-black hover:brightness-110 disabled:opacity-40"
         >
-          Descargar reporte CSV
+          {exportando === "csv" ? "Generando CSV..." : "Descargar reporte CSV"}
         </button>
 
         <button
           type="button"
-          disabled={cargando || !!error || visibles.length === 0}
+          disabled={cargando || exportando !== null || !!error || visibles.length === 0}
           onClick={() => void exportarReporte("xlsx")}
           className="rounded-xl border border-[#d9a441]/50 bg-[#39423b] px-4 py-3 font-semibold text-[#d9a441] hover:bg-[#434d45] disabled:opacity-40"
         >
-          Descargar Excel
+          <span className="inline-flex items-center gap-2">
+            {exportando === "xlsx" && (
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 rounded-full border-2 border-[#d9a441]/20 border-t-[#d9a441] motion-safe:animate-spin"
+              />
+            )}
+            {exportando === "xlsx"
+              ? "Generando Excel..."
+              : "Descargar Excel"}
+          </span>
         </button>
         <input
           className={inputClase}
@@ -1264,10 +1289,43 @@ export default function OperationsTable({
         </button>
       </div>
 
+      {exportando !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="space-y-4 rounded-xl border border-[#d9a441]/30 bg-[#29312d] p-5"
+        >
+          <div className="flex items-center gap-4">
+            <span
+              aria-hidden="true"
+              className="h-9 w-9 shrink-0 rounded-full border-2 border-[#d9a441]/20 border-t-[#d9a441] motion-safe:animate-spin"
+            />
+
+            <div>
+              <p className="font-semibold text-[#d9a441]">
+                Preparando reporte {exportando === "xlsx" ? "Excel" : "CSV"}
+              </p>
+
+              <p className="mt-1 text-sm text-gray-400">
+                Organizando registros y generando el documento...
+              </p>
+            </div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="h-1.5 overflow-hidden rounded-full bg-[#414944]"
+          >
+            <div className="h-full w-full rounded-full bg-[#d9a441] motion-safe:animate-pulse" />
+          </div>
+        </div>
+      )}
+
       {cargando ? (
-        <p role="status" className="p-6 text-gray-400">
-          Cargando información...
-        </p>
+        <FrijaSkeleton
+          tipo="tabla"
+          mensaje="Obteniendo registros del servidor..."
+        />
       ) : error ? (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-red-300">
           <p>{error}</p>
@@ -1392,7 +1450,10 @@ export default function OperationsTable({
             </div>
 
             {detalleCargando ? (
-              <p>Cargando detalle...</p>
+              <FrijaLoader
+                titulo="Cargando detalle..."
+                mensaje="Consultando información de la importación"
+              />
             ) : detalleError ? (
               <p role="alert" className="text-red-300">
                 {detalleError}
