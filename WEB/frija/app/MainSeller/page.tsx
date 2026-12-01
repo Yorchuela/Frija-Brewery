@@ -13,27 +13,27 @@ const modulosPuntoDeVenta: TarjetaRecurso[] = [
   {
     id: "nueva-venta",
     titulo: "Nueva Venta",
-    imagen: "/Images/icons/nueva-venta.png",
-    href: "/MainSeller/PointOfSale/NewSale",
+    imagen: "/Images/icons/car.png",
+    href: "/MainSeller/PointOfSale",
     destacada: true,
   },
   {
     id: "historial-ventas",
     titulo: "Historial de Ventas",
-    imagen: "/Images/icons/historial-ventas.png",
+    imagen: "/Images/icons/history.png",
     href: "/MainSeller/PointOfSale/SalesHistory",
   },
   {
     id: "clientes",
     titulo: "Clientes",
-    imagen: "/Images/icons/clientes.png",
-    href: "/MainSeller/PointOfSale/Customers",
+    imagen: "/Images/icons/u.png",
+    href: "/MainSeller/Clients",
   },
   {
     id: "envios",
     titulo: "Envíos",
-    imagen: "/Images/icons/envios.png",
-    href: "/MainSeller/PointOfSale/Shipments",
+    imagen: "/Images/icons/imports.png",
+    href: "/MainSeller/Shipments",
   },
 ];
 
