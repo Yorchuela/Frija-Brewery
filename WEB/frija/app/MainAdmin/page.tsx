@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
@@ -100,8 +101,8 @@ function haceCuanto(fecha: Date, ahora: number, soloDia = false): string {
 // Clases compartidas por los botones de Acciones Rápidas
 const accionClase =
   "group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
-const iconoClase =
-  "text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors";
+const imagenClase =
+  "object-contain mb-1 transition-all duration-300 ease-in-out group-hover:brightness-0 group-hover:opacity-80 group-hover:scale-105";
 const textoClase =
   "text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors";
 const contadorClase =
@@ -320,27 +321,51 @@ export default function Home() {
               <div className="grid grid-cols-4 gap-3">
                 {/* Botón Reporte de Ventas ---------------------------> */}
                 <Link href="/MainAdmin/AdminResources/Reports/OverallSales" className={accionClase}>
-                  <span className={iconoClase}>📊</span>
+                  <Image
+                    src="/Images/icons/ventas.png"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className={imagenClase}
+                  />
                   <span className={textoClase}>Reporte de Ventas</span>
                 </Link>
 
                 {/* Botón Productos Stock Bajo: existencias en o bajo su mínimo --> */}
                 <div className={accionClase} title="Productos con existencias en su mínimo o por debajo">
-                  <span className={iconoClase}>📉</span>
+                  <Image
+                    src="/Images/icons/p.png"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className={imagenClase}
+                  />
                   <span className={textoClase}>Productos Stock Bajo</span>
                   <span className={contadorClase}>{contador(contadores.stockBajo)}</span>
                 </div>
 
                 {/* Botón Personal Activo ---------------------------------> */}
                 <Link href="/MainAdmin/AdminResources/Users" className={accionClase}>
-                  <span className={iconoClase}>👤</span>
+                  <Image
+                    src="/Images/icons/u.png"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className={imagenClase}
+                  />
                   <span className={textoClase}>Personal Activo</span>
                   <span className={contadorClase}>{contador(contadores.personal)}</span>
                 </Link>
 
                 {/* Botón Importaciones Pendientes: pendientes o en tránsito --> */}
                 <Link href="/MainAdmin/AdminResources/Imports" className={accionClase}>
-                  <span className={iconoClase}>📦</span>
+                  <Image
+                    src="/Images/icons/importaciones.png"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className={imagenClase}
+                  />
                   <span className={textoClase}>Importaciones Pendientes</span>
                   <span className={contadorClase}>{contador(contadores.importaciones)}</span>
                 </Link>
