@@ -49,7 +49,7 @@ export default function PuntoDeVentaPage() {
 
           <p className="text-sm italic text-gray-400 mt-1">
             <Link
-              href="/MainSeller"
+              href="/PointOfSale"
               className="hover:text-[#d9a441] transition-colors"
             >
               Inicio
