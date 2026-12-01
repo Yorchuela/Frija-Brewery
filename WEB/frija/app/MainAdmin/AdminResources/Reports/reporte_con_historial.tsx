@@ -5,7 +5,8 @@ import HistorialVentas from "@/app/components/HistorialVentas";
 import ReporteVentas from "./reporte_ventas";
 
 /**
- * Reporte del administrador: gráfica semanal arriba y, abajo, el historial
+ * Reporte del administrador: ventas de la semana (gráfica, selector de
+ * semana y ventas por producto en la columna izquierda del layout) y el historial
  * de ventas con filtros y la opción de cancelar. Sin `branchId`, de todas
  * las sucursales.
  */
@@ -17,7 +18,7 @@ export default function ReporteConHistorial({ branchId }: { branchId?: number })
     <div className="w-full">
       <ReporteVentas branchId={branchId} version={version} />
 
-      <section aria-label="Historial de ventas" className="mt-14">
+      <section aria-label="Historial de ventas">
         <h2 className="text-lg italic font-medium text-gray-100 mb-6">Historial de ventas</h2>
         <HistorialVentas
           modo="admin"

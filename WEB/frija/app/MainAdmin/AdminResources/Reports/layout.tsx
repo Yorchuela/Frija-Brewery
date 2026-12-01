@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getToken } from "@/lib/auth";
 import { apiGet, SucursalAPI } from "@/lib/api";
-import { RUTA_REPORTES } from "./reporte_ventas";
+import { ID_PANEL_GRAFICA, RUTA_REPORTES } from "./reporte_ventas";
 
 interface SucursalItem {
   id: number;
@@ -88,6 +88,10 @@ export default function ReportesLayout({ children }: { children: React.ReactNode
           <Suspense fallback={<span className="text-sm text-gray-500">Cargando menú...</span>}>
             <MenuReportes />
           </Suspense>
+
+          {/* Aquí dibuja cada reporte su gráfica semanal (ver ReporteVentas).
+              Vacío en páginas sin gráfica: `empty:hidden` no deja hueco. */}
+          <div id={ID_PANEL_GRAFICA} className="mt-8 empty:hidden" />
         </aside>
 
         {/* ESPACIO A LA DERECHA PARA EL PAGE DE CADA REPORTE */}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clearSession, getToken } from "@/lib/auth";
@@ -12,9 +13,15 @@ import {
   VentaDiaAPI,
   VentaProductoAPI,
 } from "@/lib/api";
-import GraficoVentasTotales, { DatoBarraVenta, VentaProducto } from "./graph";
+import { DatoBarraVenta, GraficoSemanal, TablaProductos, VentaProducto } from "./graph";
 
 export const RUTA_REPORTES = "/MainAdmin/AdminResources/Reports";
+
+/** Contenedor en la columna izquierda del layout de Reportes, bajo el menú. */
+export const ID_PANEL_GRAFICA = "reportes-panel-grafica";
+
+const sinSuscripcion = () => () => {};
+const buscarPanel = () => document.getElementById(ID_PANEL_GRAFICA);
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -56,6 +63,8 @@ export default function ReporteVentas({
   version?: number;
 }) {
   const router = useRouter();
+  // Columna izquierda del layout (no existe en el servidor: ahí vale null)
+  const panelGrafica = useSyncExternalStore(sinSuscripcion, buscarPanel, () => null);
   const [lunes, setLunes] = useState(() => lunesDe(new Date()));
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
@@ -164,63 +173,82 @@ export default function ReporteVentas({
         </p>
       </div>
 
-      {/* SEMANA QUE SE MUESTRA */}
-      <div className="mb-6 flex flex-wrap items-center gap-3 text-sm text-gray-300">
-        <button
-          type="button"
-          onClick={() => setLunes((l) => sumarDias(l, -7))}
-          aria-label="Semana anterior"
-          className="w-7 h-7 rounded-full border border-gray-700 hover:border-[#d9a441] hover:text-[#d9a441] transition-colors cursor-pointer"
-        >
-          ‹
-        </button>
-        <span className="italic min-w-44 text-center">
-          {fechaCorta(lunes)} – {fechaCorta(domingo, true)}
-        </span>
-        <button
-          type="button"
-          onClick={() => setLunes((l) => sumarDias(l, 7))}
-          disabled={esSemanaActual}
-          aria-label="Semana siguiente"
-          className="w-7 h-7 rounded-full border border-gray-700 hover:border-[#d9a441] hover:text-[#d9a441] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-        >
-          ›
-        </button>
-        {!esSemanaActual && (
-          <button
-            type="button"
-            onClick={() => setLunes(lunesDe(new Date()))}
-            className="text-xs italic text-gray-400 hover:text-[#d9a441] transition-colors cursor-pointer"
-          >
-            Esta semana
-          </button>
-        )}
-        {actual && !actual.error && (
-          <span className="ml-auto text-gray-400">
-            Total de la semana:{" "}
-            <span className="font-semibold text-[#f7b538]">
-              {totalSemana.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}
-            </span>{" "}
-            <span className="text-xs italic">(sin IVA)</span>
-          </span>
-        )}
-      </div>
+      {/* PANEL DE LA SEMANA: se dibuja en la columna izquierda, bajo las
+          sucursales (gráfica, selector de semana, total y ventas por producto) */}
+      {panelGrafica &&
+        createPortal(
+          <section aria-label="Ventas de la semana" className="pt-6 border-t border-white/10">
+            <h2 className="text-sm italic font-medium text-gray-200 mb-8">Ventas de la semana</h2>
 
-      {/* GRÁFICO Y TABLA */}
-      {!actual ? (
-        <p className="h-64 flex items-center justify-center text-sm text-gray-400">
-          Cargando ventas...
-        </p>
-      ) : actual.error ? (
-        <p role="alert" className="h-64 flex items-center justify-center text-sm text-red-400">
-          {actual.error}
-        </p>
-      ) : (
-        <GraficoVentasTotales
-          datos={totalSemana > 0 ? actual.dias : []}
-          productos={actual.productos}
-        />
-      )}
+            {/* GRÁFICA */}
+            {!actual ? (
+              <p className="h-48 flex items-center justify-center text-xs text-gray-400">
+                Cargando...
+              </p>
+            ) : actual.error ? (
+              <p
+                role="alert"
+                className="h-48 flex items-center justify-center text-xs text-red-400 text-center"
+              >
+                {actual.error}
+              </p>
+            ) : (
+              <GraficoSemanal datos={totalSemana > 0 ? actual.dias : []} />
+            )}
+
+            {/* SEMANA QUE SE MUESTRA */}
+            <div className="mt-6 flex items-center justify-between gap-2 text-xs text-gray-300">
+              <button
+                type="button"
+                onClick={() => setLunes((l) => sumarDias(l, -7))}
+                aria-label="Semana anterior"
+                className="w-7 h-7 shrink-0 rounded-full border border-gray-700 hover:border-[#d9a441] hover:text-[#d9a441] transition-colors cursor-pointer"
+              >
+                ‹
+              </button>
+              <span className="italic text-center">
+                {fechaCorta(lunes)} – {fechaCorta(domingo, true)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLunes((l) => sumarDias(l, 7))}
+                disabled={esSemanaActual}
+                aria-label="Semana siguiente"
+                className="w-7 h-7 shrink-0 rounded-full border border-gray-700 hover:border-[#d9a441] hover:text-[#d9a441] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              >
+                ›
+              </button>
+            </div>
+            {!esSemanaActual && (
+              <button
+                type="button"
+                onClick={() => setLunes(lunesDe(new Date()))}
+                className="mt-2 block mx-auto text-xs italic text-gray-400 hover:text-[#d9a441] transition-colors cursor-pointer"
+              >
+                Volver a esta semana
+              </button>
+            )}
+
+            {/* TOTAL DE LA SEMANA */}
+            {actual && !actual.error && (
+              <p className="mt-4 text-xs text-gray-400">
+                Total de la semana:{" "}
+                <span className="text-sm font-semibold text-[#f7b538] tabular-nums">
+                  {totalSemana.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}
+                </span>{" "}
+                <span className="italic">(sin IVA)</span>
+              </p>
+            )}
+
+            {/* VENTAS POR PRODUCTO */}
+            {actual && !actual.error && (
+              <div className="mt-8">
+                <TablaProductos productos={actual.productos} />
+              </div>
+            )}
+          </section>,
+          panelGrafica
+        )}
     </div>
   );
 }
