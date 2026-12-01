@@ -70,7 +70,12 @@ const moneda = new Intl.NumberFormat("es-MX", {
 const entero = new Intl.NumberFormat("es-MX");
 
 const formatoFecha = (iso: string) => {
-  const d = new Date(iso);
+  // "2026-10-15" es una fecha sin hora: new Date() la tomaría como medianoche
+  // UTC y en México se vería el día anterior. Se arma en hora local.
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? new Date(anio, mes - 1, dia)
+    : new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
     : d.toLocaleDateString("es-MX", {

@@ -13,6 +13,11 @@ export type VentaProducto = {
   ventasTotales: number;
 };
 
+const moneda = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+});
+
 interface GraficoVentasTotalesProps {
   datos?: DatoBarraVenta[];
   productos?: VentaProducto[];
@@ -48,10 +53,11 @@ export default function GraficoVentasTotales({
             {/* Área de barras + línea base amarilla */}
             <div className="relative h-64 flex items-end justify-around gap-4 px-6 border-b-2 border-[#d9a441]">
               {listaDatos.map((item, idx) => {
-                const porcentajeAltura = Math.max(
-                  Math.round((item.total / valorMaximo) * 100),
-                  4
-                );
+                // Un día sin ventas no lleva barra; uno con poco, al menos 4 %
+                const porcentajeAltura =
+                  item.total > 0
+                    ? Math.max(Math.round((item.total / valorMaximo) * 100), 4)
+                    : 0;
                 const estaEnHover = barraHover === idx;
 
                 return (
@@ -69,7 +75,7 @@ export default function GraficoVentasTotales({
                           : "opacity-0 translate-y-1 pointer-events-none"
                       }`}
                     >
-                      ${item.total.toLocaleString("es-MX")}
+                      {moneda.format(item.total)}
                     </div>
 
                     {/* Barra amarilla proporcional */}
@@ -126,7 +132,9 @@ export default function GraficoVentasTotales({
                   className="hover:text-[#f7b538] transition-colors"
                 >
                   <td className="py-1.5 pr-8">{prod.nombre}</td>
-                  <td className="py-1.5 pl-4">{prod.ventasTotales}</td>
+                  <td className="py-1.5 pl-4">
+                    {prod.ventasTotales.toLocaleString("es-MX")}
+                  </td>
                 </tr>
               ))}
             </tbody>

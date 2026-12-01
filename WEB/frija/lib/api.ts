@@ -71,3 +71,25 @@ export interface ClienteAPI {
   phone: string | null;
   status: string;
 }
+
+// Sucursal (GET /branches y /branches/{id}).
+export interface SucursalAPI {
+  branch_id: number;
+  name: string;
+  city: string;
+  status: string;
+}
+
+// Reportes del administrador (montos sin IVA, como string con 2 decimales).
+export interface VentaDiaAPI {
+  date: string; // "YYYY-MM-DD", día en hora de Tijuana
+  total: string;
+  sales: number;
+}
+
+export interface VentaProductoAPI {
+  product_id: number;
+  product_name: string;
+  units_sold: number;
+  revenue: string;
+}
