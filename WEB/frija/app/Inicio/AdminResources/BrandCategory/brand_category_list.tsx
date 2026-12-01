@@ -3,6 +3,8 @@
 export type ElementoCatalogo = {
   id: number | string;
   nombre: string;
+  // País de origen (marcas) o descripción (categorías)
+  detalle: string;
   activo: boolean;
 };
 
@@ -13,6 +15,7 @@ interface ElementoBloqueProps extends ElementoCatalogo {
 export default function ElementoBloque({
   id,
   nombre,
+  detalle,
   activo,
   onEditar,
 }: ElementoBloqueProps) {
@@ -25,15 +28,20 @@ export default function ElementoBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* IZQUIERDA: Círculo numerado + Nombre + Estado Inactivo */}
+      {/* IZQUIERDA: Círculo numerado + Nombre + Detalle + Estado Inactivo */}
       <div className="flex items-center gap-4 min-w-0">
         <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-sm font-semibold text-gray-200 shrink-0">
           {id}
         </div>
 
-        <span className="text-sm font-medium text-gray-100 truncate">
-          {nombre}
-        </span>
+        <div className="flex flex-col min-w-0">
+          <span className="text-sm font-medium text-gray-100 truncate">
+            {nombre}
+          </span>
+          {detalle && (
+            <span className="text-xs text-gray-400 truncate">{detalle}</span>
+          )}
+        </div>
 
         {!activo && (
           <span className="text-xs font-semibold text-red-500 ml-4 shrink-0">
@@ -42,7 +50,7 @@ export default function ElementoBloque({
         )}
       </div>
 
-      {/* DERECHA: Acción Editar */}
+      {/* DERECHA: Acción Modificar */}
       <button
         type="button"
         onClick={() => onEditar?.(id)}
@@ -55,6 +63,7 @@ export default function ElementoBloque({
           stroke="currentColor"
           strokeWidth={1.75}
           className="w-4 h-4"
+          aria-hidden
         >
           <path
             strokeLinecap="round"
@@ -67,7 +76,7 @@ export default function ElementoBloque({
             d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
           />
         </svg>
-        <span>Editar</span>
+        <span>Modificar</span>
       </button>
     </div>
   );
