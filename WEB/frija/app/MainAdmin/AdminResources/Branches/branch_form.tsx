@@ -40,7 +40,12 @@ const MENSAJES_API: Record<string, string> = {
 };
 
 const estiloInput =
-  "w-full bg-[#4c514d] text-white text-sm px-4 py-2.5 rounded-lg border border-transparent focus:border-[#d9a441] focus:outline-none transition-colors";
+  "w-full bg-[#414944] text-white text-sm px-4 py-3 rounded-xl border border-white/10 placeholder:text-gray-400 outline-none focus:border-[#D9A441] focus:ring-1 focus:ring-[#D9A441]/30 transition-all";
+
+const estiloLabel = "block text-sm font-medium text-gray-200 mb-2";
+
+const estiloSeccion =
+  "text-xs font-semibold text-[#D9A441] mb-5 uppercase tracking-widest";
 
 interface Props {
   // Sin id se crea una sucursal nueva; con id se edita la existente.
@@ -171,158 +176,196 @@ export default function FormularioSucursal({ id }: Props) {
   };
 
   const titulo = editando ? "Modificar Sucursal" : "Agregar Sucursal";
+  const subtitulo = editando
+    ? form?.name || "Actualiza los datos de la sucursal"
+    : "Registra una nueva sucursal en el sistema";
 
   return (
-    <div className="min-h-screen text-white flex flex-col font-sans">
-      {/* BARRA SUPERIOR CLARA DE LA VISTA */}
-      <div className="w-full bg-[#f4f1ec] text-[#1f2420] px-8 py-3.5 border-b border-black/10 flex items-center justify-between">
-        <h1 className="text-lg font-medium tracking-tight">{titulo}</h1>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      {/* Ventana flotante */}
+      <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
+        {/* Encabezado */}
+        <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
+              {editando ? "✎" : "+"}
+            </div>
 
-        <p className="text-sm italic text-gray-500">
-          <Link href={LISTA} className="hover:text-[#b8862a] transition-colors">
-            Sucursales
-          </Link>{" "}
-          &gt; {editando ? form?.name ?? "..." : "Nueva"}
-        </p>
-      </div>
-
-      <main className="flex-1 p-8 max-w-6xl mx-auto w-full">
-        {errorCarga ? (
-          <div className="flex flex-col items-start gap-4">
-            <p className="text-sm text-red-400">{errorCarga}</p>
-            <Link
-              href={LISTA}
-              className="text-sm text-gray-300 hover:text-[#d9a441] transition-colors"
-            >
-              &larr; Volver a Sucursales
-            </Link>
+            <div>
+              <h1 className="text-xl font-semibold">{titulo}</h1>
+              <p className="text-xs text-gray-300 mt-1">{subtitulo}</p>
+            </div>
           </div>
-        ) : !form ? (
-          <p className="text-sm text-gray-400">Cargando sucursal...</p>
-        ) : (
-          <form onSubmit={guardar} className="flex flex-col gap-10 mt-2">
-            {/* BLOQUE 1: Nombre y ciudad */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-200 mb-2">
-                  Nombre <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  required
-                  maxLength={50}
-                  value={form.name}
-                  onChange={(e) => cambiar("name", e.target.value)}
-                  className={estiloInput}
-                />
-              </div>
 
-              <div>
-                <label htmlFor="city" className="block text-sm font-medium text-gray-200 mb-2">
-                  Ciudad <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="city"
-                  type="text"
-                  required
-                  maxLength={50}
-                  value={form.city}
-                  onChange={(e) => cambiar("city", e.target.value)}
-                  className={estiloInput}
-                />
-              </div>
+          <button
+            type="button"
+            aria-label="Cerrar"
+            onClick={() => router.push(LISTA)}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-300 hover:bg-white/10 hover:text-white transition-colors text-2xl cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Contenido desplazable */}
+        <div className="overflow-y-auto flex-1">
+          {errorCarga ? (
+            <div className="p-8 flex flex-col items-start gap-4">
+              <p role="alert" className="text-sm text-red-400">
+                {errorCarga}
+              </p>
+              <Link
+                href={LISTA}
+                className="text-sm text-gray-300 hover:text-[#D9A441] transition-colors"
+              >
+                &larr; Volver a Sucursales
+              </Link>
             </div>
+          ) : !form ? (
+            <p className="p-8 text-sm text-gray-400">Cargando sucursal...</p>
+          ) : (
+            <form onSubmit={guardar} className="p-8 space-y-7">
+              {/* INFORMACIÓN GENERAL */}
+              <section>
+                <h2 className={estiloSeccion}>Información general</h2>
 
-            {/* BLOQUE 2: Dirección y teléfono */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
-              <div>
-                <label htmlFor="address" className="block text-sm font-medium text-gray-200 mb-2">
-                  Dirección <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="address"
-                  type="text"
-                  required
-                  maxLength={150}
-                  value={form.address}
-                  onChange={(e) => cambiar("address", e.target.value)}
-                  className={estiloInput}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-200 mb-2">
-                  Teléfono
-                </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  maxLength={15}
-                  value={form.phone}
-                  onChange={(e) => cambiar("phone", e.target.value)}
-                  className={estiloInput}
-                />
-              </div>
-            </div>
-
-            {/* BLOQUE 3: Estado y botones */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-              <div className="w-full md:w-1/4">
-                {editando && (
-                  <>
-                    <label htmlFor="status" className="block text-sm font-medium text-gray-200 mb-2">
-                      Estado <span className="text-red-500">*</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="name" className={estiloLabel}>
+                      Nombre <span className="text-[#D9A441]">*</span>
                     </label>
-                    <select
-                      id="status"
-                      value={form.status}
-                      onChange={(e) => cambiar("status", e.target.value)}
-                      className="w-full bg-[#d9a441] hover:bg-[#e3b14f] text-[#1f2420] text-sm font-medium px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/60 transition-colors cursor-pointer"
-                    >
-                      {ESTADOS.map((s) => (
-                        <option key={s.valor} value={s.valor}>
-                          {s.etiqueta}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                )}
-              </div>
+                    <input
+                      id="name"
+                      type="text"
+                      required
+                      maxLength={50}
+                      value={form.name}
+                      onChange={(e) => cambiar("name", e.target.value)}
+                      placeholder="Ingresa el nombre de la sucursal"
+                      className={estiloInput}
+                    />
+                  </div>
 
-              <div className="flex flex-col items-end gap-3">
-                {error && (
-                  <p role="alert" className="text-sm font-medium text-red-400">
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex items-center gap-6">
-                  <button
-                    type="button"
-                    onClick={() => router.push(LISTA)}
-                    className="text-sm font-medium text-gray-200 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={enviando}
-                    className="bg-[#d9a441] hover:bg-[#e3b14f] disabled:opacity-60 text-[#1f2420] font-medium text-sm px-8 py-3 rounded-lg shadow-md transition-colors cursor-pointer"
-                  >
-                    {enviando
-                      ? "Guardando..."
-                      : editando
-                        ? "Guardar cambios"
-                        : "+ Agregar"}
-                  </button>
+                  <div>
+                    <label htmlFor="phone" className={estiloLabel}>
+                      Teléfono
+                    </label>
+                    <input
+                      id="phone"
+                      type="tel"
+                      maxLength={15}
+                      value={form.phone}
+                      onChange={(e) => cambiar("phone", e.target.value)}
+                      placeholder="Ingresa el teléfono"
+                      className={estiloInput}
+                    />
+                  </div>
                 </div>
+              </section>
+
+              <div className="border-t border-white/10" />
+
+              {/* UBICACIÓN Y ESTADO */}
+              <section>
+                <h2 className={estiloSeccion}>
+                  {editando ? "Ubicación y estado" : "Ubicación de la sucursal"}
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="city" className={estiloLabel}>
+                      Ciudad <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <input
+                      id="city"
+                      type="text"
+                      required
+                      maxLength={50}
+                      value={form.city}
+                      onChange={(e) => cambiar("city", e.target.value)}
+                      placeholder="Ingresa la ciudad"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="address" className={estiloLabel}>
+                      Dirección <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <input
+                      id="address"
+                      type="text"
+                      required
+                      maxLength={150}
+                      value={form.address}
+                      onChange={(e) => cambiar("address", e.target.value)}
+                      placeholder="Ingresa la dirección"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  {editando && (
+                    <div>
+                      <label htmlFor="status" className={estiloLabel}>
+                        Estado <span className="text-[#D9A441]">*</span>
+                      </label>
+                      <select
+                        id="status"
+                        value={form.status}
+                        onChange={(e) => cambiar("status", e.target.value)}
+                        className={`${estiloInput} cursor-pointer`}
+                      >
+                        {ESTADOS.map((s) => (
+                          <option
+                            key={s.valor}
+                            value={s.valor}
+                            className="bg-[#29312D] text-white"
+                          >
+                            {s.etiqueta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* MENSAJE DE ERROR */}
+              {error && (
+                <p
+                  role="alert"
+                  className="text-sm text-red-300 bg-red-500/10 border border-red-500/20 rounded-xl p-3"
+                >
+                  {error}
+                </p>
+              )}
+
+              {/* BOTONES */}
+              <div className="flex flex-col-reverse sm:flex-row justify-end items-center gap-3 pt-5 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => router.push(LISTA)}
+                  className="w-full sm:w-auto px-6 py-3 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-all cursor-pointer"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={enviando}
+                  className="w-full sm:w-auto px-7 py-3 text-sm font-semibold text-[#171A18] bg-[#D9A441] hover:bg-[#E3B14F] disabled:opacity-60 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer"
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editando
+                      ? "Guardar cambios"
+                      : "+ Agregar Sucursal"}
+                </button>
               </div>
-            </div>
-          </form>
-        )}
-      </main>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
