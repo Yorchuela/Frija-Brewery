@@ -31,6 +31,9 @@ final class Settings
     public int $TOKEN_LIFETIME_MINUTES;
     public int $TOKEN_MIN_REMAINING_MINUTES;
     public string $CORS_ALLOW_ORIGIN;
+    public string $RESEND_API_KEY;
+    public string $MAIL_FROM;
+    public string $PASSWORD_RESET_SECRET;
 
     private static ?self $instance = null;
 
@@ -125,6 +128,12 @@ final class Settings
             'CORS_ALLOW_ORIGIN',
             '*'
         );
+
+        // Password recovery (optional: without them the API still starts,
+        // and only /auth/forgot-password answers 503)
+        $this->RESEND_API_KEY = (string) $get('RESEND_API_KEY', '');
+        $this->MAIL_FROM = (string) $get('MAIL_FROM', '');
+        $this->PASSWORD_RESET_SECRET = (string) $get('PASSWORD_RESET_SECRET', '');
     }
 
     public static function instance(): self

@@ -1,18 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { crearUsuarioEnBD, NuevoUsuarioPayload } from "./actions";
+import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
 
 const LISTA = "/MainAdmin/AdminResources/Users";
 
-const ROLES_DISPONIBLES = [
-  "Administrador",
-  "Gerente",
-  "Vendedor",
-  "Inventario",
-  "Clientes",
+// `valor` es el enum users.role de la base: es lo que espera la API.
+const ROLES_DISPONIBLES: { valor: string; etiqueta: string }[] = [
+  { valor: "ADMIN", etiqueta: "Administrador" },
+  { valor: "MANAGER", etiqueta: "Gerente" },
+  { valor: "SALES", etiqueta: "Vendedor" },
+  { valor: "INVENTORY", etiqueta: "Inventario" },
+  { valor: "CUSTOMER", etiqueta: "Cliente" },
 ];
+
+// Roles que trabajan en una sucursal; el vendedor la necesita para vender.
+const ROLES_CON_SUCURSAL = ["MANAGER", "SALES", "INVENTORY"];
+
+const MIN_PASSWORD = 8;
+// Si la API no responde en este tiempo se muestra un error, no "Guardando..." para siempre.
+const LIMITE_MS = 15000;
+
+interface NuevoUsuarioPayload {
+  nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  correo: string;
+  telefono: string;
+  contrasena: string;
+  rol: string;
+  sucursal: string;
+}
 
 const VACIO: NuevoUsuarioPayload = {
   nombre: "",
@@ -22,6 +42,16 @@ const VACIO: NuevoUsuarioPayload = {
   telefono: "",
   contrasena: "",
   rol: "",
+  sucursal: "",
+};
+
+// Mensajes de la API traducidos para el administrador.
+const MENSAJES_API: Record<string, string> = {
+  "Email already exists": "Ese correo ya está registrado.",
+  "email must be a valid email address": "El correo no tiene un formato válido.",
+  "password must be at least 8 characters": "La contraseña debe tener al menos 8 caracteres.",
+  "phone must be 15 chars max": "El teléfono admite máximo 15 caracteres.",
+  "Only ADMIN can assign privileged roles": "Solo un administrador puede asignar ese rol.",
 };
 
 const estiloInput =
@@ -42,28 +72,111 @@ export default function AgregarUsuarioPage() {
     texto: string;
   } | null>(null);
 
+  const [sucursales, setSucursales] = useState<SucursalAPI[]>([]);
+
+  // Sucursales activas para el selector
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    const controller = new AbortController();
+    apiGet<SucursalAPI[]>("/branches", token, controller.signal)
+      .then((lista) => setSucursales(lista.filter((s) => s.status === "ACTIVE")))
+      .catch((err) => {
+        if (esCancelacion(err)) return;
+        if (err instanceof SesionExpirada) {
+          clearSession();
+          router.replace("/");
+        }
+      });
+
+    return () => controller.abort();
+  }, [router]);
+
   const cambiar = (campo: keyof NuevoUsuarioPayload, valor: string) => {
     setForm((prev) => ({ ...prev, [campo]: valor }));
     if (feedback) setFeedback(null);
   };
 
+  const conSucursal = ROLES_CON_SUCURSAL.includes(form.rol);
+
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEnviando(true);
-    setFeedback(null);
 
-    const respuesta = await crearUsuarioEnBD(form);
-
-    setEnviando(false);
-
-    if (!respuesta.ok) {
-      setFeedback({ tipo: "error", texto: respuesta.mensaje });
+    if (form.contrasena.length < MIN_PASSWORD) {
+      setFeedback({
+        tipo: "error",
+        texto: `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`,
+      });
+      return;
+    }
+    if (form.rol === "SALES" && !form.sucursal) {
+      setFeedback({ tipo: "error", texto: "Elige la sucursal donde venderá." });
       return;
     }
 
-    setFeedback({ tipo: "exito", texto: respuesta.mensaje });
-    // Cuando ya tengas BD real, puedes redirigir de vuelta a la lista:
-    // router.push(LISTA);
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    // Nombres de campo y valores tal como los espera POST /users
+    const datos = {
+      first_name: form.nombre.trim(),
+      paternal_last_name: form.apellidoPaterno.trim(),
+      maternal_last_name: form.apellidoMaterno.trim() || null,
+      email: form.correo.trim().toLowerCase(),
+      phone: form.telefono.trim() || null,
+      password: form.contrasena,
+      role: form.rol,
+      branch_id: conSucursal && form.sucursal ? Number(form.sucursal) : null,
+    };
+
+    setEnviando(true);
+    setFeedback(null);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/users`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify(datos),
+        signal: AbortSignal.timeout(LIMITE_MS),
+      });
+
+      if (respuesta.status === 401) {
+        clearSession();
+        router.replace("/");
+        return;
+      }
+
+      const resultado = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        const mensaje: string | undefined = resultado.error;
+        throw new Error(
+          (mensaje && MENSAJES_API[mensaje]) || mensaje || "No se pudo guardar el usuario."
+        );
+      }
+
+      // Guardado: de vuelta a la lista, que ya lo muestra
+      router.push(LISTA);
+    } catch (err) {
+      setFeedback({
+        tipo: "error",
+        texto:
+          err instanceof DOMException && err.name === "TimeoutError"
+            ? "La API no respondió. Revisa que el servidor PHP esté corriendo."
+            : err instanceof TypeError
+              ? "No se pudo conectar con la API. Revisa que el servidor PHP esté corriendo."
+              : err instanceof Error
+                ? err.message
+                : "No se pudo guardar el usuario.",
+      });
+      setEnviando(false);
+    }
   };
 
   return (
@@ -187,14 +300,17 @@ export default function AgregarUsuarioPage() {
 
                 <div>
                   <label htmlFor="contrasena" className={estiloLabel}>
-                    Contraseña
+                    Contraseña <span className="text-[#D9A441]">*</span>
                   </label>
                   <input
                     id="contrasena"
                     type="password"
+                    required
+                    minLength={MIN_PASSWORD}
+                    autoComplete="new-password"
                     value={form.contrasena}
                     onChange={(e) => cambiar("contrasena", e.target.value)}
-                    placeholder="Ingresa la contraseña"
+                    placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
                     className={estiloInput}
                   />
                 </div>
@@ -215,15 +331,50 @@ export default function AgregarUsuarioPage() {
                     </option>
                     {ROLES_DISPONIBLES.map((rol) => (
                       <option
-                        key={rol}
-                        value={rol}
+                        key={rol.valor}
+                        value={rol.valor}
                         className="bg-[#29312D] text-white"
                       >
-                        {rol}
+                        {rol.etiqueta}
                       </option>
                     ))}
                   </select>
                 </div>
+
+                {/* SUCURSAL: solo para roles que trabajan en una */}
+                {conSucursal && (
+                  <div>
+                    <label htmlFor="sucursal" className={estiloLabel}>
+                      Sucursal{" "}
+                      {form.rol === "SALES" && <span className="text-[#D9A441]">*</span>}
+                    </label>
+                    <select
+                      id="sucursal"
+                      required={form.rol === "SALES"}
+                      value={form.sucursal}
+                      onChange={(e) => cambiar("sucursal", e.target.value)}
+                      className={`${estiloInput} cursor-pointer`}
+                    >
+                      <option value="" className="bg-[#29312D] text-white">
+                        {form.rol === "SALES" ? "Seleccionar" : "Sin sucursal"}
+                      </option>
+                      {sucursales.map((s) => (
+                        <option
+                          key={s.branch_id}
+                          value={s.branch_id}
+                          className="bg-[#29312D] text-white"
+                        >
+                          {s.name} ({s.city})
+                        </option>
+                      ))}
+                    </select>
+                    {form.rol === "SALES" && (
+                      <p className="mt-1.5 text-xs text-gray-400">
+                        El vendedor solo podrá vender en esta sucursal.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
 

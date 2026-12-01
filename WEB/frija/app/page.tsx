@@ -222,7 +222,7 @@ export default function Home() {
 
           <div className="mt-10">
             <a
-              href="#"
+              href="/Reset"
               className="text-xs text-gray-400 hover:text-white transition-colors"
             >
               ¿Olvidaste tu contraseña?
