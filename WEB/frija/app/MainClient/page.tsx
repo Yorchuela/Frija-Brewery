@@ -3,17 +3,27 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { clearSession, getToken } from "@/lib/auth";
+import {
+  apiGet,
+  CategoriaAPI,
+  esCancelacion,
+  MarcaAPI,
+  ProductoAPI,
+  SesionExpirada,
+} from "@/lib/api";
 
-// Ajusta estos campos a lo que devuelve tu endpoint GET /products.
+// Producto listo para mostrar: GET /products trae ids de marca y categoría,
+// aquí ya van con su nombre.
 interface Producto {
   id: number;
   name: string;
-  description?: string | null;
-  price?: number | string | null;
-  brand?: string | null;
-  category?: string | null;
-  unit?: string | null;
+  price: string;
+  brand: string;
+  category: string;
+  presentation: string;
+  contentMl: number;
+  alcohol: string;
 }
 
 // La imagen vive en public/<nombre_producto>.png
@@ -78,28 +88,43 @@ export default function CatalogoClientePage() {
     }
 
     const controller = new AbortController();
+    const { signal } = controller;
 
-    fetch(`${API_URL}/products`, {
-      headers: authHeaders(token),
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (respuesta) => {
-        if (respuesta.status === 401) {
+    // Productos más marcas y categorías para mostrar nombres en vez de ids.
+    Promise.all([
+      apiGet<ProductoAPI[]>("/products", token, signal),
+      apiGet<MarcaAPI[]>("/brands", token, signal),
+      apiGet<CategoriaAPI[]>("/categories", token, signal),
+    ])
+      .then(([lista, marcas, categorias]) => {
+        const nombreMarca = new Map(marcas.map((m) => [m.brand_id, m.name]));
+        const nombreCategoria = new Map(
+          categorias.map((c) => [c.category_id, c.name])
+        );
+
+        setProductos(
+          lista
+            // El cliente solo ve lo que está a la venta.
+            .filter((p) => p.status === "ACTIVE")
+            .map((p) => ({
+              id: p.product_id,
+              name: p.name,
+              price: p.sale_price,
+              brand: nombreMarca.get(p.brand_id) ?? "",
+              category: nombreCategoria.get(p.category_id) ?? "",
+              presentation: p.presentation,
+              contentMl: p.content_ml,
+              alcohol: p.alcohol_content,
+            }))
+        );
+      })
+      .catch((err) => {
+        if (esCancelacion(err)) return;
+        if (err instanceof SesionExpirada) {
           clearSession();
           router.replace("/");
           return;
         }
-
-        const resultado = await respuesta.json().catch(() => ({}));
-        if (!respuesta.ok || !Array.isArray(resultado.data)) {
-          throw new Error(resultado.error || "No se pudieron cargar los productos.");
-        }
-
-        setProductos(resultado.data);
-      })
-      .catch((err) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(
           err instanceof Error ? err.message : "No se pudieron cargar los productos."
         );
@@ -199,22 +224,21 @@ export default function CatalogoClientePage() {
                 {seleccionado.name}
               </h2>
 
-              {seleccionado.price != null && seleccionado.price !== "" && (
-                <p className="text-xl font-semibold text-[#d9a441]">
-                  {formatoMoneda(seleccionado.price)}
-                </p>
-              )}
-
-              {seleccionado.description && (
-                <p className="text-sm text-gray-300 leading-relaxed">
-                  {seleccionado.description}
-                </p>
-              )}
+              <p className="text-xl font-semibold text-[#d9a441] tabular-nums">
+                {formatoMoneda(seleccionado.price)}
+              </p>
 
               <dl className="grid grid-cols-2 gap-4 mt-auto">
                 <Detalle etiqueta="Marca" valor={seleccionado.brand} />
                 <Detalle etiqueta="Categoría" valor={seleccionado.category} />
-                <Detalle etiqueta="Unidad" valor={seleccionado.unit} />
+                <Detalle
+                  etiqueta="Presentación"
+                  valor={`${seleccionado.presentation} · ${seleccionado.contentMl} ml`}
+                />
+                <Detalle
+                  etiqueta="Alcohol"
+                  valor={`${seleccionado.alcohol}% vol.`}
+                />
               </dl>
             </div>
           </div>
