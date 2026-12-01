@@ -404,3 +404,26 @@ CREATE TABLE inventory_movements (
     INDEX idx_movement_product (product_id),
     INDEX idx_movement_date (date)
 ) ENGINE=InnoDB;
+
+
+-- ============================================================
+-- 16. USERS_TOKENS
+-- Tokens de sesión de la API PHP (POST /auth/login).
+-- Tabla local InnoDB en el servidor: no se fragmenta.
+-- ============================================================
+
+CREATE TABLE users_tokens (
+    token_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    token_expiration DATETIME NOT NULL,
+    token_created_at DATETIME NOT NULL,
+
+    CONSTRAINT fk_token_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_token_user (user_id),
+    INDEX idx_token_expiration (token_expiration)
+) ENGINE=InnoDB;
