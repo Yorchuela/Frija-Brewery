@@ -21,14 +21,14 @@ interface EnvioAPI {
   shipment_id: number;
   customer_name: string | null;
   branch_name: string;
-  shipment_date: string | null; // "YYYY-MM-DD HH:MM:SS"
+  shipment_date: string | null;
   status: string;
 }
 
 interface ImportacionAPI {
   import_id: number;
   document_number: string;
-  import_date: string; // "YYYY-MM-DD"
+  import_date: string;
   supplier_name: string;
   status: string;
 }
@@ -72,57 +72,91 @@ const ESTADO_IMPORTACION: Record<string, string> = {
   CANCELLED: "cancelada",
 };
 
-const moneda = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+const moneda = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+});
 
 /** "YYYY-MM-DD[ HH:MM:SS]" sin zona horaria: se interpreta en hora local. */
 function fechaLocal(texto: string): Date {
   const [fecha, hora = "00:00:00"] = texto.split(" ");
   const [a, m, d] = fecha.split("-").map(Number);
   const [h, mi, s] = hora.split(":").map(Number);
+
   return new Date(a, m - 1, d, h, mi, s);
 }
 
 /** "hace 15 minutos", "hace 3 días" o la fecha si es más antigua. */
-function haceCuanto(fecha: Date, ahora: number, soloDia = false): string {
+function haceCuanto(
+  fecha: Date,
+  ahora: number,
+  soloDia = false
+): string {
   const minutos = Math.floor((ahora - fecha.getTime()) / 60000);
-  const plural = (n: number, unidad: string) => `hace ${n} ${unidad}${n === 1 ? "" : "s"}`;
+
+  const plural = (n: number, unidad: string) =>
+    `hace ${n} ${unidad}${n === 1 ? "" : "s"}`;
 
   if (!soloDia) {
     if (minutos < 1) return "hace un momento";
-    if (minutos < 60) return plural(minutos, "minuto");
-    if (minutos < 24 * 60) return plural(Math.floor(minutos / 60), "hora");
+
+    if (minutos < 60)
+      return plural(minutos, "minuto");
+
+    if (minutos < 24 * 60)
+      return plural(Math.floor(minutos / 60), "hora");
   }
+
   const dias = Math.floor(minutos / (24 * 60));
+
   if (soloDia && dias < 1) return "hoy";
-  if (dias < 7) return plural(Math.max(dias, 1), "día");
-  return fecha.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+
+  if (dias < 7)
+    return plural(Math.max(dias, 1), "día");
+
+  return fecha.toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 // Clases compartidas por los botones de Acciones Rápidas
 const accionClase =
   "group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
+
 const imagenClase =
   "object-contain mb-1 transition-all duration-300 ease-in-out group-hover:brightness-0 group-hover:opacity-80 group-hover:scale-105";
+
 const textoClase =
   "text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors";
+
 const contadorClase =
   "mt-1 text-lg font-bold text-white group-hover:text-[#120f0d] transition-colors";
 
-const contador = (valor: number | null) => (valor === null ? "—" : valor.toLocaleString("es-MX"));
+const contador = (valor: number | null) =>
+  valor === null ? "—" : valor.toLocaleString("es-MX");
 
 export default function Home() {
   const router = useRouter();
-  const [actividades, setActividades] = useState<Actividad[] | null>(null);
-  const [sucursales, setSucursales] = useState<Sucursal[] | null>(null);
+
+  const [actividades, setActividades] =
+    useState<Actividad[] | null>(null);
+
+  const [sucursales, setSucursales] =
+    useState<Sucursal[] | null>(null);
+
   const [contadores, setContadores] = useState<Contadores>({
     stockBajo: null,
     personal: null,
     importaciones: null,
   });
+
   const [verTodas, setVerTodas] = useState(false);
 
   useEffect(() => {
     const token = getToken();
+
     if (!token) {
       router.replace("/");
       return;
@@ -139,119 +173,177 @@ export default function Home() {
       apiGet<SucursalAPI[]>("/branches", token, signal),
       apiGet<InventarioAPI[]>("/inventory", token, signal),
       apiGet<UsuarioAPI[]>("/users", token, signal),
-    ]).then((resultados) => {
-      if (signal.aborted) return;
-      if (resultados.some((r) => r.status === "rejected" && r.reason instanceof SesionExpirada)) {
-        clearSession();
-        router.replace("/");
-        return;
-      }
+    ])
+      .then((resultados) => {
+        if (signal.aborted) return;
 
-      const [ventas, envios, importaciones, ramas, inventario, usuarios] = resultados.map(
-        (r) => (r.status === "fulfilled" ? r.value : null)
-      ) as [
-        VentaAPI[] | null,
-        EnvioAPI[] | null,
-        ImportacionAPI[] | null,
-        SucursalAPI[] | null,
-        InventarioAPI[] | null,
-        UsuarioAPI[] | null,
-      ];
+        if (
+          resultados.some(
+            (r) =>
+              r.status === "rejected" &&
+              r.reason instanceof SesionExpirada
+          )
+        ) {
+          clearSession();
+          router.replace("/");
+          return;
+        }
 
-      // Actividad reciente: ventas, envíos e importaciones, de la más nueva a la más vieja
-      const ahora = Date.now();
-      const eventos: (Actividad & { fecha: Date })[] = [
-        ...(ventas ?? []).map((v) => {
-          const fecha = new Date(v.sale_date);
-          return {
-            id: `venta-${v.sale_id}`,
-            nombre: `Venta #${v.sale_id} registrada · ${moneda.format(Number(v.total))}`,
-            persona: v.customer_name ?? "Público general",
-            sucursal: v.branch_name,
-            hora: haceCuanto(fecha, ahora),
-            fecha,
-          };
-        }),
-        ...(envios ?? [])
-          .filter((e) => e.shipment_date !== null)
-          .map((e) => {
-            const fecha = fechaLocal(e.shipment_date as string);
+        const [
+          ventas,
+          envios,
+          importaciones,
+          ramas,
+          inventario,
+          usuarios,
+        ] = resultados.map(
+          (r) => (r.status === "fulfilled" ? r.value : null)
+        ) as [
+          VentaAPI[] | null,
+          EnvioAPI[] | null,
+          ImportacionAPI[] | null,
+          SucursalAPI[] | null,
+          InventarioAPI[] | null,
+          UsuarioAPI[] | null,
+        ];
+
+        // Actividad reciente: ventas, envíos e importaciones
+        const ahora = Date.now();
+
+        const eventos: (Actividad & { fecha: Date })[] = [
+          ...(ventas ?? []).map((v) => {
+            const fecha = new Date(v.sale_date);
+
             return {
-              id: `envio-${e.shipment_id}`,
-              nombre: `Envío #${e.shipment_id} ${ESTADO_ENVIO[e.status] ?? e.status}`,
-              persona: e.customer_name ?? "—",
-              sucursal: e.branch_name,
+              id: `venta-${v.sale_id}`,
+              nombre: `Venta #${v.sale_id} registrada · ${moneda.format(
+                Number(v.total)
+              )}`,
+              persona: v.customer_name ?? "Público general",
+              sucursal: v.branch_name,
               hora: haceCuanto(fecha, ahora),
               fecha,
             };
           }),
-        ...(importaciones ?? []).map((i) => {
-          const fecha = fechaLocal(i.import_date);
-          return {
-            id: `importacion-${i.import_id}`,
-            nombre: `Importación ${i.document_number} ${ESTADO_IMPORTACION[i.status] ?? i.status}`,
-            etiquetaPersona: "Proveedor",
-            persona: i.supplier_name,
-            hora: haceCuanto(fecha, ahora, true),
-            fecha,
-          };
-        }),
-      ];
-      eventos.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
-      setActividades(
-        eventos.map((e) => ({
-          id: e.id,
-          nombre: e.nombre,
-          etiquetaPersona: e.etiquetaPersona,
-          persona: e.persona,
-          sucursal: e.sucursal,
-          hora: e.hora,
-        }))
-      );
 
-      setSucursales(
-        ramas === null
-          ? null
-          : ramas
-              .filter((s) => s.status === "ACTIVE")
-              .map((s) => ({ id: s.branch_id, nombre: s.name, detalle: s.city }))
-      );
+          ...(envios ?? [])
+            .filter((e) => e.shipment_date !== null)
+            .map((e) => {
+              const fecha = fechaLocal(e.shipment_date as string);
 
-      setContadores({
-        stockBajo:
-          inventario === null
+              return {
+                id: `envio-${e.shipment_id}`,
+                nombre: `Envío #${e.shipment_id} ${
+                  ESTADO_ENVIO[e.status] ?? e.status
+                }`,
+                persona: e.customer_name ?? "—",
+                sucursal: e.branch_name,
+                hora: haceCuanto(fecha, ahora),
+                fecha,
+              };
+            }),
+
+          ...(importaciones ?? []).map((i) => {
+            const fecha = fechaLocal(i.import_date);
+
+            return {
+              id: `importacion-${i.import_id}`,
+              nombre: `Importación ${i.document_number} ${
+                ESTADO_IMPORTACION[i.status] ?? i.status
+              }`,
+              etiquetaPersona: "Proveedor",
+              persona: i.supplier_name,
+              hora: haceCuanto(fecha, ahora, true),
+              fecha,
+            };
+          }),
+        ];
+
+        eventos.sort(
+          (a, b) => b.fecha.getTime() - a.fecha.getTime()
+        );
+
+        setActividades(
+          eventos.map((e) => ({
+            id: e.id,
+            nombre: e.nombre,
+            etiquetaPersona: e.etiquetaPersona,
+            persona: e.persona,
+            sucursal: e.sucursal,
+            hora: e.hora,
+          }))
+        );
+
+        setSucursales(
+          ramas === null
             ? null
-            : inventario.filter((i) => Number(i.stock) <= Number(i.minimum_stock)).length,
-        // Personal = cuentas activas que no son clientes
-        personal:
-          usuarios === null
-            ? null
-            : usuarios.filter((u) => u.status === "ACTIVE" && u.role !== "CUSTOMER").length,
-        importaciones:
-          importaciones === null
-            ? null
-            : importaciones.filter((i) => i.status === "PENDING" || i.status === "IN_TRANSIT")
-                .length,
+            : ramas
+                .filter((s) => s.status === "ACTIVE")
+                .map((s) => ({
+                  id: s.branch_id,
+                  nombre: s.name,
+                  detalle: s.city,
+                }))
+        );
+
+        setContadores({
+          stockBajo:
+            inventario === null
+              ? null
+              : inventario.filter(
+                  (i) =>
+                    Number(i.stock) <= Number(i.minimum_stock)
+                ).length,
+
+          // Personal = cuentas activas que no son clientes
+          personal:
+            usuarios === null
+              ? null
+              : usuarios.filter(
+                  (u) =>
+                    u.status === "ACTIVE" &&
+                    u.role !== "CUSTOMER"
+                ).length,
+
+          importaciones:
+            importaciones === null
+              ? null
+              : importaciones.filter(
+                  (i) =>
+                    i.status === "PENDING" ||
+                    i.status === "IN_TRANSIT"
+                ).length,
+        });
+      })
+      .catch((err) => {
+        if (!esCancelacion(err)) setActividades([]);
       });
-    }).catch((err) => {
-      if (!esCancelacion(err)) setActividades([]);
-    });
 
     return () => controller.abort();
   }, [router]);
 
-  const visibles = verTodas ? actividades : actividades?.slice(0, ACTIVIDADES_VISIBLES);
+  const visibles = verTodas
+    ? actividades
+    : actividades?.slice(0, ACTIVIDADES_VISIBLES);
 
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
+
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
+
         {/* TÍTULO Y RUTA DE ACCESO */}
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
-            <p className="text-sm text-gray-400 mt-1">Actividad Reciente</p>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Inicio
+            </h1>
+
+            <p className="text-sm text-gray-400 mt-1">
+              Actividad Reciente
+            </p>
           </div>
+
           <Link
             href="/MainAdmin/AdminResources"
             className="text-sm text-[#d9a441] font-medium hover:underline"
@@ -260,45 +352,64 @@ export default function Home() {
           </Link>
         </div>
 
-        {/*SECCION IZQ*/}
+        {/* SECCION IZQ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Actividad Reciente -------------------------------------------->*/}
+
+          {/* Actividad Reciente */}
           <div className="lg:col-span-6 bg-[#2a302b] p-6 rounded-xl border border-gray-800 flex flex-col gap-4">
+
             {actividades === null ? (
-              <p className="text-sm text-gray-400">Cargando actividad...</p>
+              <p className="text-sm text-gray-400">
+                Cargando actividad...
+              </p>
             ) : actividades.length === 0 ? (
-              <p className="text-sm text-gray-400">No hay actividad reciente para mostrar.</p>
+              <p className="text-sm text-gray-400">
+                No hay actividad reciente para mostrar.
+              </p>
             ) : (
-              visibles?.map((item) => <BloqueActividad key={item.id} {...item} />)
+              visibles?.map((item) => (
+                <BloqueActividad key={item.id} {...item} />
+              ))
             )}
-            {actividades && actividades.length > ACTIVIDADES_VISIBLES && (
-              <button
-                type="button"
-                onClick={() => setVerTodas((v) => !v)}
-                className="self-start hover:text-[#d9a441] transition-colors cursor-pointer"
-              >
-                {verTodas ? "Ver menos" : "Ver todos"}
-              </button>
-            )}
+
+            {actividades &&
+              actividades.length > ACTIVIDADES_VISIBLES && (
+                <button
+                  type="button"
+                  onClick={() => setVerTodas((v) => !v)}
+                  className="self-start hover:text-[#d9a441] transition-colors cursor-pointer"
+                >
+                  {verTodas ? "Ver menos" : "Ver todos"}
+                </button>
+              )}
           </div>
 
-          {/*SECCION DER*/}
+          {/* SECCION DER */}
           <div className="lg:col-span-6 flex flex-col gap-6">
-            {/*Sucursales activas --------------------------------> */}
+
+            {/* Sucursales activas */}
             <div className="bg-[#2a302b] p-6 rounded-xl border border-gray-800">
+
               <h2 className="text-lg font-semibold mb-4">
                 Sucursales activas
+
                 {sucursales && (
                   <span className="ml-2 text-sm font-normal text-gray-400">
                     ({sucursales.length})
                   </span>
                 )}
               </h2>
+
               <div className="flex flex-col gap-3">
+
                 {sucursales === null ? (
-                  <p className="text-sm text-gray-400">Cargando sucursales...</p>
+                  <p className="text-sm text-gray-400">
+                    Cargando sucursales...
+                  </p>
                 ) : sucursales.length === 0 ? (
-                  <p className="text-sm text-gray-400">No hay sucursales activas.</p>
+                  <p className="text-sm text-gray-400">
+                    No hay sucursales activas.
+                  </p>
                 ) : (
                   sucursales.map((s) => (
                     <Link
@@ -306,33 +417,53 @@ export default function Home() {
                       href={`/MainAdmin/AdminResources/Reports/BranchSales/${s.id}`}
                       className="h-14 bg-[#39423b] rounded-lg px-4 flex items-center justify-between hover:bg-[#434d45] transition-colors"
                     >
-                      <span className="text-sm font-medium">{s.nombre}</span>
-                      <span className="text-xs text-gray-400">{s.detalle}</span>
+                      <span className="text-sm font-medium">
+                        {s.nombre}
+                      </span>
+
+                      <span className="text-xs text-gray-400">
+                        {s.detalle}
+                      </span>
                     </Link>
                   ))
                 )}
+
               </div>
             </div>
 
-            {/* Acciones Rápidas ------------------------------> */}
+            {/* Acciones Rápidas */}
             <div>
-              <p className="text-sm font-medium text-gray-400 mb-3">Acciones Rapidas</p>
+
+              <p className="text-sm font-medium text-gray-400 mb-3">
+                Acciones Rapidas
+              </p>
 
               <div className="grid grid-cols-4 gap-3">
-                {/* Botón Reporte de Ventas ---------------------------> */}
-                <Link href="/MainAdmin/AdminResources/Reports/OverallSales" className={accionClase}>
+
+                {/* Botón Reporte de Ventas */}
+                <Link
+                  href="/MainAdmin/AdminResources/Reports/OverallSales"
+                  className={accionClase}
+                >
                   <Image
-                    src="/Images/icons/ventas.png"
+                    src="/Images/icons/ventas.svg"
                     alt=""
                     width={32}
                     height={32}
                     className={imagenClase}
                   />
-                  <span className={textoClase}>Reporte de Ventas</span>
+
+                  <span className={textoClase}>
+                    Reporte de Ventas
+                  </span>
                 </Link>
 
-                {/* Botón Productos Stock Bajo: existencias en o bajo su mínimo --> */}
-                <div className={accionClase} title="Productos con existencias en su mínimo o por debajo">
+                {/* Botón Productos Stock Bajo */}
+                <Link
+                  href="/MainAdmin/AdminResources/LowStock"
+                  className={accionClase}
+                  title="Productos con existencias en su mínimo o por debajo"
+                >
                   <Image
                     src="/Images/icons/p.png"
                     alt=""
@@ -340,12 +471,21 @@ export default function Home() {
                     height={32}
                     className={imagenClase}
                   />
-                  <span className={textoClase}>Productos Stock Bajo</span>
-                  <span className={contadorClase}>{contador(contadores.stockBajo)}</span>
-                </div>
 
-                {/* Botón Personal Activo ---------------------------------> */}
-                <Link href="/MainAdmin/AdminResources/Users" className={accionClase}>
+                  <span className={textoClase}>
+                    Productos Stock Bajo
+                  </span>
+
+                  <span className={contadorClase}>
+                    {contador(contadores.stockBajo)}
+                  </span>
+                </Link>
+
+                {/* Botón Personal Activo */}
+                <Link
+                  href="/MainAdmin/AdminResources/Users"
+                  className={accionClase}
+                >
                   <Image
                     src="/Images/icons/u.png"
                     alt=""
@@ -353,12 +493,21 @@ export default function Home() {
                     height={32}
                     className={imagenClase}
                   />
-                  <span className={textoClase}>Personal Activo</span>
-                  <span className={contadorClase}>{contador(contadores.personal)}</span>
+
+                  <span className={textoClase}>
+                    Personal Activo
+                  </span>
+
+                  <span className={contadorClase}>
+                    {contador(contadores.personal)}
+                  </span>
                 </Link>
 
-                {/* Botón Importaciones Pendientes: pendientes o en tránsito --> */}
-                <Link href="/MainAdmin/AdminResources/Imports" className={accionClase}>
+                {/* Botón Importaciones Pendientes */}
+                <Link
+                  href="/MainAdmin/AdminResources/Imports"
+                  className={accionClase}
+                >
                   <Image
                     src="/Images/icons/imports.png"
                     alt=""
@@ -366,9 +515,16 @@ export default function Home() {
                     height={32}
                     className={imagenClase}
                   />
-                  <span className={textoClase}>Importaciones Pendientes</span>
-                  <span className={contadorClase}>{contador(contadores.importaciones)}</span>
+
+                  <span className={textoClase}>
+                    Importaciones Pendientes
+                  </span>
+
+                  <span className={contadorClase}>
+                    {contador(contadores.importaciones)}
+                  </span>
                 </Link>
+
               </div>
             </div>
           </div>

@@ -177,9 +177,9 @@ export default function ReporteImportaciones() {
       if (!q) return true;
       return (
         String(f.id).includes(q) ||
-        f.proveedor.toLowerCase().includes(q) ||
-        f.pais.toLowerCase().includes(q) ||
-        f.partidas.some((p) => p.producto.toLowerCase().includes(q))
+        String(f.proveedor ?? "").toLowerCase().includes(q) ||
+        String(f.pais ?? "").toLowerCase().includes(q) ||
+        (f.partidas ?? []).some((p) => String(p.producto ?? "").toLowerCase().includes(q))
       );
     });
 
