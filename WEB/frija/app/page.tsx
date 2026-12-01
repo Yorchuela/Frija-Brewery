@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { API_URL, getToken, saveSession } from "@/lib/auth";
+import {
+  API_URL,
+  decodeToken,
+  getRole,
+  rutaPorRol,
+  saveSession,
+} from "@/lib/auth";
 
 interface LoginResponse {
   status?: string;
@@ -33,10 +39,11 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Si ya hay una sesión válida, ir directo a Inicio.
+  // Si ya hay una sesión válida, ir directo al panel que le corresponde.
   useEffect(() => {
-    if (getToken()) {
-      router.replace("/MainAdmin");
+    const destino = rutaPorRol(getRole());
+    if (destino) {
+      router.replace(destino);
     }
   }, [router]);
 
@@ -78,8 +85,17 @@ export default function Home() {
         throw new Error(mensajeDeError(response.status, result.error));
       }
 
+      // El rol viene dentro del token (JWT).
+      const destino = rutaPorRol(decodeToken(result.data.token)?.role);
+
+      if (!destino) {
+        throw new Error(
+          "Tu usuario no tiene un rol válido asignado. Contacta al administrador."
+        );
+      }
+
       saveSession(result.data.token, result.data.expires_at);
-      router.push("/MainAdmin");
+      router.push(destino);
 
     } catch (error) {
       // El error se muestra en el formulario; no se registra en consola

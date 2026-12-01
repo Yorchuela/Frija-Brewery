@@ -7,6 +7,23 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 const TOKEN_KEY = "token";
 const EXPIRES_KEY = "token_expires_at";
 
+const RUTAS_POR_ROL: Record<string, string> = {
+  ADMIN: "/MainAdmin",
+  SELLER: "/MainSeller",
+  CLIENT: "/MainClient",
+};
+
+/** Ruta del panel que le corresponde a un rol, o null si no es válido. */
+export function rutaPorRol(rol?: string | null): string | null {
+  return rol ? RUTAS_POR_ROL[rol.trim().toUpperCase()] ?? null : null;
+}
+
+/** Rol del usuario según el token actual, o null si no hay sesión. */
+export function getRole(): string | null {
+  const token = getToken();
+  return token ? decodeToken(token)?.role ?? null : null;
+}
+
 export interface TokenPayload {
   sub: number;
   role: string;
