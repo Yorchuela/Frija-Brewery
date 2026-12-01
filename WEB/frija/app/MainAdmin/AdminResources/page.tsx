@@ -53,13 +53,13 @@ const reportesRecursos: TarjetaRecurso[] = [
     id: "reporte-productos",
     titulo: "Productos",
     imagen: "/Images/icons/reportes.png",
-    href: "/administracion/reportes/productos",
+    href: "/MainAdmin/AdminResources/ProductsReports",
   },
   {
     id: "reporte-importaciones",
     titulo: "Importaciones",
     imagen: "/Images/icons/importaciones.png",
-    href: "/administracion/reportes/importaciones",
+    href: "/MainAdmin/AdminResources/Imports",
   },
 ];
 
