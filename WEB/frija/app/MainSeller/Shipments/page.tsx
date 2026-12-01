@@ -7,13 +7,13 @@ import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
 // Cambia estas rutas si esta pantalla vive en otro panel (p. ej. /MainAdmin).
 const RUTA_INICIO = "/MainSeller";
-const RUTA_PUNTO_DE_VENTA = "/MainSeller/PointOfSale";
+const RUTA_PUNTO_DE_VENTA = "/MainSeller";
 
-// Ajusta estos campos a lo que devuelve tu endpoint GET /shipments.
+// Campos que devuelve GET /shipments (ver backend/php/Models/Shipment.php).
 interface EnvioAPI {
-  shipment_id: number | string;
-  customer_name?: string | null;
-  destination?: string | null;
+  shipment_id: number;
+  customer_name: string | null;
+  delivery_address: string | null;
   status: string;
 }
 
@@ -24,22 +24,24 @@ interface Envio {
   estado: string;
 }
 
-// Valores del estado en la base, con su nombre en pantalla.
+// Valores del estado en la base (shipments.status), con su nombre en pantalla.
 const ESTADOS: Record<string, string> = {
   PENDING: "Pendiente",
-  IN_TRANSIT: "En camino",
+  PREPARING: "Preparando",
+  SHIPPED: "En camino",
   DELIVERED: "Entregado",
   CANCELLED: "Cancelado",
 };
 
-// Solo se puede cancelar un envío que aún no se entregó ni se canceló.
+// Solo se puede cancelar un envío que aún no sale (la API aplica la misma regla).
 const puedeCancelar = (estado: string) =>
-  estado === "PENDING" || estado === "IN_TRANSIT";
+  estado === "PENDING" || estado === "PREPARING";
 
 const colorEstado = (estado: string) => {
   if (estado === "CANCELLED") return "text-red-500";
   if (estado === "DELIVERED") return "text-green-400";
-  if (estado === "IN_TRANSIT") return "text-[#d9a441]";
+  if (estado === "SHIPPED") return "text-[#d9a441]";
+  if (estado === "PREPARING") return "text-sky-300";
   return "text-gray-300";
 };
 
@@ -190,7 +192,7 @@ export default function TablaEnvios() {
           (resultado.data as EnvioAPI[]).map((e) => ({
             id: e.shipment_id,
             cliente: e.customer_name ?? "Sin cliente",
-            destino: e.destination ?? "—",
+            destino: e.delivery_address ?? "—",
             estado: e.status,
           }))
         );

@@ -7,7 +7,7 @@ import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
 // Cambia estas rutas si esta pantalla vive en otro panel (p. ej. /MainAdmin).
 const RUTA_INICIO = "/MainSeller";
-const RUTA_PUNTO_DE_VENTA = "/MainSeller/PointOfSale";
+const RUTA_PUNTO_DE_VENTA = "/MainSeller";
 
 // Ajusta estos campos a lo que devuelve tu endpoint GET /sales.
 interface VentaAPI {

@@ -50,6 +50,59 @@ const formatoMoneda = (centavos: number) =>
     currency: "MXN",
   });
 
+// sale_details.quantity es SMALLINT UNSIGNED: la API no acepta más por producto.
+const MAX_CANTIDAD = 65535;
+
+const limitarCantidad = (valor: number) =>
+  Math.min(MAX_CANTIDAD, Math.max(1, Math.trunc(valor)));
+
+/**
+ * Cantidad editable a mano. Mientras se escribe se guarda el texto tal cual
+ * (puede quedar vacío un momento); al salir del campo o con Enter se fija
+ * un número válido entre 1 y MAX_CANTIDAD.
+ */
+function CampoCantidad({
+  cantidad,
+  nombre,
+  onCambio,
+}: {
+  cantidad: number;
+  nombre: string;
+  onCambio: (cantidad: number) => void;
+}) {
+  // null = no se está editando: se muestra la cantidad del carrito
+  const [borrador, setBorrador] = useState<string | null>(null);
+
+  const confirmar = () => {
+    const valor = Number(borrador);
+    if (borrador !== null && borrador !== "" && valor > 0) {
+      onCambio(valor);
+    }
+    setBorrador(null);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={`Cantidad de ${nombre}`}
+      value={borrador ?? String(cantidad)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        // Solo dígitos; el total se actualiza mientras se escribe
+        const texto = e.target.value.replace(/\D/g, "").slice(0, 5);
+        setBorrador(texto);
+        if (texto !== "" && Number(texto) > 0) onCambio(Number(texto));
+      }}
+      onBlur={confirmar}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="w-10 h-5 text-center text-xs rounded bg-[#d9d9d2] border border-transparent outline-none focus:border-[#d9a441] focus:bg-white"
+    />
+  );
+}
+
 /** Mensajes de la API traducidos para el vendedor. */
 function mensajeVenta(error: string): string {
   let m = error.match(
@@ -230,14 +283,17 @@ export default function NuevaVentaPage() {
     });
   };
 
-  const cambiarCantidad = (id: number, delta: number) => {
+  const fijarCantidad = (id: number, cantidad: number) => {
     setCarrito((prev) =>
       prev.map((i) =>
-        i.producto.id === id
-          ? { ...i, cantidad: Math.max(1, i.cantidad + delta) }
-          : i
+        i.producto.id === id ? { ...i, cantidad: limitarCantidad(cantidad) } : i
       )
     );
+  };
+
+  const cambiarCantidad = (id: number, delta: number) => {
+    const item = carrito.find((i) => i.producto.id === id);
+    if (item) fijarCantidad(id, item.cantidad + delta);
   };
 
   const quitarProducto = (id: number) => {
@@ -322,7 +378,7 @@ export default function NuevaVentaPage() {
           <h1 className="text-3xl font-bold tracking-tight">Nueva Venta</h1>
           <p className="text-xs italic text-gray-600 mt-1 ml-1">
             <Link
-              href="/MainAdmin/PointOfSale"
+              href="/MainSeller"
               className="hover:text-[#d9a441] transition-colors"
             >
               Punto de Venta
@@ -438,7 +494,11 @@ export default function NuevaVentaPage() {
                       >
                         ◀
                       </button>
-                      <span className="w-4 text-center text-xs">{cantidad}</span>
+                      <CampoCantidad
+                        cantidad={cantidad}
+                        nombre={producto.nombre}
+                        onCambio={(valor) => fijarCantidad(producto.id, valor)}
+                      />
                       <button
                         type="button"
                         aria-label={`Aumentar cantidad de ${producto.nombre}`}
