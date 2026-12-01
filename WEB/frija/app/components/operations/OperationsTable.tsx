@@ -23,7 +23,7 @@ const CONFIG: Record<Modulo, {
     columnas: [
       ["product_id", "ID"],
       ["name", "Producto"],
-      ["presentation", "Presentacion"],
+      ["presentation", "Presentación"],
       ["content_ml", "Contenido (ml)"],
       ["sale_price", "Precio"],
       ["status", "Estado"]
@@ -35,8 +35,8 @@ const CONFIG: Record<Modulo, {
       ["product_name", "Producto"],
       ["branch_name", "Sucursal"],
       ["stock", "Existencias"],
-      ["minimum_stock", "Stock minimo"],
-      ["last_update", "Actualizacion"]
+      ["minimum_stock", "Stock mínimo"],
+      ["last_update", "Actualización"]
     ]
   },
   lowstock: {
@@ -45,7 +45,7 @@ const CONFIG: Record<Modulo, {
       ["product_name", "Producto"],
       ["branch_name", "Sucursal"],
       ["stock", "Existencias"],
-      ["minimum_stock", "Stock minimo"]
+      ["minimum_stock", "Stock mínimo"]
     ]
   },
   movements: {
@@ -93,6 +93,280 @@ function mostrar(valor: unknown): string {
   return TRADUCCIONES[texto] ?? texto;
 }
 
+function numeroValido(valor: unknown): number | null {
+  if (valor == null || String(valor).trim() === "") return null;
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? numero : null;
+}
+
+function estadoStock(fila: Registro): string {
+  const stock = numeroValido(fila.stock);
+  const minimo = numeroValido(fila.minimum_stock);
+
+  if (stock === null || !Number.isSafeInteger(stock) || stock < 0) return "Sin datos";
+  if (stock === 0) return "Agotado";
+  if (minimo === null || !Number.isSafeInteger(minimo) || minimo < 0) return "Sin datos";
+  if (stock <= minimo) return "Stock bajo";
+
+  return "Disponible";
+}
+
+function normalizar(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function valorTabla(campo: string, fila: Registro): string {
+  if (campo === "estado_stock") return estadoStock(fila);
+
+  const valor = fila[campo];
+
+  if (campo === "sale_price") {
+    const precio = numeroValido(valor);
+
+    return precio === null
+      ? "—"
+      : new Intl.NumberFormat("es-MX", {
+          style: "currency",
+          currency: "MXN"
+        }).format(precio);
+  }
+
+  if (["last_update", "import_date"].includes(campo)) {
+    const fecha = String(valor ?? "");
+    const partes = fecha.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (partes) {
+      return `${partes[3]}/${partes[2]}/${partes[1]}`;
+    }
+  }
+
+  return mostrar(valor).replace("En transito", "En tránsito");
+}
+
+function claseEstado(estado: string): string {
+  const colores: Record<string, string> = {
+    Disponible: "bg-green-500/10 text-green-300",
+    Activo: "bg-green-500/10 text-green-300",
+    Recibido: "bg-green-500/10 text-green-300",
+    Entrada: "bg-green-500/10 text-green-300",
+    "Stock bajo": "bg-yellow-500/10 text-yellow-300",
+    Pendiente: "bg-yellow-500/10 text-yellow-300",
+    Agotado: "bg-red-500/10 text-red-300",
+    Inactivo: "bg-red-500/10 text-red-300",
+    Cancelado: "bg-red-500/10 text-red-300",
+    Salida: "bg-orange-500/10 text-orange-300",
+    "En tránsito": "bg-blue-500/10 text-blue-300",
+    Ajuste: "bg-blue-500/10 text-blue-300"
+  };
+
+  return colores[estado] ?? "bg-gray-500/10 text-gray-300";
+}
+
+function DetalleImportacion({
+  registro,
+  catalogo
+}: {
+  registro: Registro;
+  catalogo: Registro[];
+}) {
+  const detallesValidos = Array.isArray(registro.details);
+
+  const detalles: Registro[] = detallesValidos
+    ? (registro.details as unknown[]).filter(
+        (item): item is Registro =>
+          !!item && typeof item === "object" && !Array.isArray(item)
+      )
+    : [];
+
+  const moneda = new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN"
+  });
+
+  function costo(valor: unknown): string {
+    const numero = numeroValido(valor);
+
+    return numero !== null && numero >= 0
+      ? moneda.format(numero)
+      : "No disponible";
+  }
+
+  function nombreProducto(id: unknown): string {
+    const producto = catalogo.find(
+      p => String(p.product_id) === String(id)
+    );
+
+    return producto
+      ? mostrar(producto.name)
+      : `Producto #${mostrar(id)}`;
+  }
+
+  function cantidadValida(fila: Registro): boolean {
+    const cantidad = numeroValido(fila.quantity);
+
+    return cantidad !== null &&
+      Number.isSafeInteger(cantidad) &&
+      cantidad > 0;
+  }
+
+  function subtotal(fila: Registro): number | null {
+    const cantidad = numeroValido(fila.quantity);
+    const precio = numeroValido(fila.unit_cost);
+
+    if (
+      !cantidadValida(fila) ||
+      cantidad === null ||
+      precio === null ||
+      precio < 0
+    ) return null;
+
+    const total = cantidad * precio;
+
+    return Number.isFinite(total) ? total : null;
+  }
+
+  const unidades = detalles.reduce(
+    (total, fila) => total + (numeroValido(fila.quantity) ?? 0),
+    0
+  );
+
+  const totalCosto = detalles.reduce(
+    (total, fila) => total + (subtotal(fila) ?? 0),
+    0
+  );
+
+  const unidadesCompletas =
+    detallesValidos &&
+    detalles.length > 0 &&
+    detalles.length === (registro.details as unknown[]).length &&
+    detalles.every(cantidadValida);
+
+  const costoCompleto =
+    unidadesCompletas &&
+    detalles.every(fila => subtotal(fila) !== null) &&
+    Number.isFinite(totalCosto);
+
+  const estado = valorTabla("status", registro);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#29312d] p-5">
+        <div>
+          <p className="text-sm text-gray-400">
+            Número de documento
+          </p>
+          <h3 className="mt-1 text-2xl font-bold">
+            {mostrar(registro.document_number)}
+          </h3>
+        </div>
+
+        <span className={`rounded-md px-3 py-2 text-sm font-medium ${claseEstado(estado)}`}>
+          {estado}
+        </span>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[
+          ["ID de importación", mostrar(registro.import_id)],
+          ["Sucursal", mostrar(registro.branch_name ?? registro.branch_id)],
+          ["ID del proveedor", mostrar(registro.supplier_id)],
+          ["Fecha de importación", valorTabla("import_date", registro)]
+        ].map(([etiqueta, valor]) => (
+          <div
+            key={etiqueta}
+            className="rounded-lg border border-gray-700 bg-[#39423b] p-4"
+          >
+            <p className="text-sm text-gray-400">{etiqueta}</p>
+            <p className="mt-1 font-semibold">{valor}</p>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <h3 className="mb-3 font-semibold">
+          Productos de la importación
+        </h3>
+
+        <div className="overflow-x-auto rounded-lg border border-gray-700">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#29312d] text-gray-300">
+              <tr>
+                <th className="p-3">Producto</th>
+                <th className="p-3 text-right">Cantidad</th>
+                <th className="p-3 text-right">Costo unitario</th>
+                <th className="p-3 text-right">Subtotal</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {detalles.map((fila, indice) => (
+                <tr
+                  key={String(fila.import_detail_id ?? indice)}
+                  className="border-t border-gray-700"
+                >
+                  <td className="p-3">
+                    {nombreProducto(fila.product_id)}
+                    <p className="mt-1 text-xs text-gray-400">
+                      ID: {mostrar(fila.product_id)}
+                    </p>
+                  </td>
+
+                  <td className="p-3 text-right">
+                    {mostrar(fila.quantity)}
+                  </td>
+
+                  <td className="whitespace-nowrap p-3 text-right">
+                    {costo(fila.unit_cost)}
+                  </td>
+
+                  <td className="whitespace-nowrap p-3 text-right">
+                    {costo(subtotal(fila))}
+                  </td>
+                </tr>
+              ))}
+
+              {detalles.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-6 text-center text-gray-400">
+                    No hay detalles de productos disponibles.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-[#29312d] p-4">
+          <p className="text-sm text-gray-400">Total de unidades</p>
+          <p className="mt-1 text-2xl font-bold">
+            {unidadesCompletas ? unidades.toLocaleString("es-MX") : "No disponible"}
+          </p>
+        </div>
+
+        <div className="rounded-xl bg-[#29312d] p-4">
+          <p className="text-sm text-gray-400">
+            Costo total de mercancía
+          </p>
+          <p className="mt-1 text-2xl font-bold text-[#d9a441]">
+            {costoCompleto ? moneda.format(totalCosto) : "No disponible"}
+          </p>
+        </div>
+      </div>
+
+      <p className="text-xs text-gray-400">
+        Los importes se calculan con las cantidades y costos
+        unitarios registrados en la importación.
+      </p>
+    </div>
+  );
+}
+
 export default function OperationsTable({
   titulo,
   modulo
@@ -104,6 +378,7 @@ export default function OperationsTable({
   const config = CONFIG[modulo];
 
   const [datos, setDatos] = useState<Registro[]>([]);
+  const [catalogo, setCatalogo] = useState<Registro[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [busqueda, setBusqueda] = useState("");
@@ -118,6 +393,13 @@ export default function OperationsTable({
 
   async function consultarDetalle(fila: Registro) {
     if (detalleCargando) return;
+
+    if (modulo === "products") {
+      setDetalle(fila);
+      setDetalleError("");
+      setDetalleAbierto(true);
+      return;
+    }
 
     const token = getToken();
     const id = Number(fila.import_id);
@@ -139,7 +421,20 @@ export default function OperationsTable({
         `/imports/${id}`, token
       );
 
-      setDetalle(resultado);
+      if (!resultado || typeof resultado !== "object" || Array.isArray(resultado)) {
+        throw new Error("El servidor no devolvió un detalle válido.");
+      }
+
+      const importacion = resultado as Registro;
+
+      if (String(importacion.branch_id) !== String(fila.branch_id)) {
+        throw new Error("La importación no corresponde a la sucursal consultada.");
+      }
+
+      setDetalle({
+        ...importacion,
+        branch_name: fila.branch_name
+      });
     } catch (err) {
       if (err instanceof SesionExpirada) {
         clearSession();
@@ -218,6 +513,10 @@ export default function OperationsTable({
               )
             ]);
 
+          if (!controller.signal.aborted) {
+            setCatalogo(productos);
+          }
+
           const nombresProductos = new Map(
             productos.map(p => [
               String(p.product_id), String(p.name)
@@ -244,11 +543,7 @@ export default function OperationsTable({
         }
 
         if (modulo === "lowstock") {
-          registros = registros.filter(f =>
-            f.stock != null &&
-            f.minimum_stock != null &&
-            Number(f.stock) <= Number(f.minimum_stock)
-          );
+          registros = registros.filter(f => estadoStock(f) === "Stock bajo");
         }
 
         if (!controller.signal.aborted) {
@@ -282,23 +577,35 @@ export default function OperationsTable({
     return () => controller.abort();
   }, [modulo, config.endpoint, actualizar, router]);
 
-  const campoFiltro =
-    modulo === "movements" ? "type" : "status";
+  const esInventario =
+    modulo === "inventory" || modulo === "lowstock";
+
+  const columnasVista: [string, string][] = esInventario
+    ? [...config.columnas, ["estado_stock", "Estado"]]
+    : config.columnas;
+
+  const campoFiltro = esInventario
+    ? "estado_stock"
+    : modulo === "movements" ? "type" : "status";
+
+  function obtenerFiltro(fila: Registro): string {
+    return esInventario
+      ? estadoStock(fila)
+      : String(fila[campoFiltro] ?? "");
+  }
 
   const opciones = Array.from(new Set(
-    datos.map(f => String(f[campoFiltro] ?? ""))
-      .filter(Boolean)
+    datos.map(obtenerFiltro).filter(Boolean)
   ));
 
   const visibles = datos.filter(f => {
-    const coincideBusqueda = config.columnas.some(([campo]) =>
-      mostrar(f[campo])
-        .toLowerCase()
-        .includes(busqueda.trim().toLowerCase())
+    const coincideBusqueda = columnasVista.some(([campo]) =>
+      normalizar(valorTabla(campo, f))
+        .includes(normalizar(busqueda))
     );
 
     return coincideBusqueda &&
-      (!filtro || String(f[campoFiltro]) === filtro);
+      (!filtro || obtenerFiltro(f) === filtro);
   });
 
   const totalPaginas = Math.max(
@@ -384,10 +691,7 @@ export default function OperationsTable({
         Number.isFinite(minimo);
 
       if (campo === "estado_stock") {
-        if (!stockValido) return "";
-        if (stock === 0) return "Agotado";
-        if (stock <= minimo) return "Stock bajo";
-        return "Disponible";
+        return estadoStock(fila);
       }
 
       if (campo === "faltantes") {
@@ -858,7 +1162,7 @@ export default function OperationsTable({
         <div>
           <h1 className="text-3xl font-bold tracking-tight">{titulo}</h1>
           <p className="mt-2 text-sm text-gray-400">
-            Consulta de informacion del sistema
+            Consulta de información del sistema
           </p>
         </div>
 
@@ -910,7 +1214,7 @@ export default function OperationsTable({
               setPagina(1);
             }}
           >
-            <option value="">Todos</option>
+            <option value="">Todos los estados</option>
             {opciones.map(o => (
               <option key={o} value={o}>
                 {mostrar(o)}
@@ -933,28 +1237,35 @@ export default function OperationsTable({
 
       {cargando ? (
         <p role="status" className="p-6 text-gray-400">
-          Cargando informacion...
+          Cargando información...
         </p>
       ) : error ? (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-red-300">
-          {error}
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => setActualizar(n => n + 1)}
+            className="mt-3 rounded-lg border border-red-400/30 px-4 py-2 text-sm hover:bg-red-500/10"
+          >
+            Reintentar consulta
+          </button>
         </div>
       ) : (
         <>
           <p className="text-sm text-gray-400">
-            {visibles.length} registros encontrados
+            Mostrando {filas.length} de {visibles.length} registros filtrados ({datos.length} totales)
           </p>
 
           <div className="overflow-x-auto rounded-xl border border-gray-800 bg-[#2a302b]">
             <table className="w-full text-left text-sm">
               <thead className="bg-[#39423b] text-xs font-medium text-gray-300">
                 <tr>
-                  {config.columnas.map(([campo, nombre]) => (
+                  {columnasVista.map(([campo, nombre]) => (
                     <th key={campo} className="whitespace-nowrap py-3 px-6">
                       {nombre}
                     </th>
                   ))}
-                  {modulo === "imports" && (
+                  {(modulo === "imports" || modulo === "products") && (
                     <th className="py-3 px-6">Acciones</th>
                   )}
                 </tr>
@@ -963,14 +1274,20 @@ export default function OperationsTable({
               <tbody>
                 {filas.map((fila, i) => (
                   <tr key={i} className="border-t border-gray-800 hover:bg-[#434d45]">
-                    {config.columnas.map(([campo]) => (
+                    {columnasVista.map(([campo]) => (
                       <td key={campo} className="py-3 px-6">
-                        {mostrar(fila[campo])}
+                        {["status", "type", "estado_stock"].includes(campo) ? (
+                          <span className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium ${claseEstado(valorTabla(campo, fila))}`}>
+                            {valorTabla(campo, fila)}
+                          </span>
+                        ) : (
+                          valorTabla(campo, fila)
+                        )}
                       </td>
                     ))}
 
 
-                    {modulo === "imports" && (
+                    {(modulo === "imports" || modulo === "products") && (
                       <td className="py-3 px-6">
                         <button
                           type="button"
@@ -987,9 +1304,9 @@ export default function OperationsTable({
 
                 {filas.length === 0 && (
                   <tr>
-                    <td colSpan={config.columnas.length + (modulo === "imports" ? 1 : 0)}
+                    <td colSpan={columnasVista.length + ((modulo === "imports" || modulo === "products") ? 1 : 0)}
                       className="p-8 text-center text-gray-400">
-                      No se encontraron registros.
+                      {datos.length === 0 ? "No hay registros disponibles." : "No hay resultados para los filtros seleccionados."}
                     </td>
 
                   </tr>
@@ -1008,7 +1325,7 @@ export default function OperationsTable({
             </button>
 
             <span className="text-sm text-gray-400">
-              Pagina {paginaActual} de {totalPaginas}
+              Página {paginaActual} de {totalPaginas}
             </span>
 
             <button
@@ -1026,12 +1343,14 @@ export default function OperationsTable({
           <section
             role="dialog"
             aria-modal="true"
-            aria-label="Detalle de importacion"
-            className="max-h-[85vh] w-full max-w-3xl overflow-auto rounded-xl border border-gray-800 bg-[#414944] p-6"
+            aria-label={modulo === "products" ? "Detalle del producto" : "Detalle de importación"}
+            className="max-h-[85vh] w-full max-w-4xl overflow-auto rounded-xl border border-gray-800 bg-[#414944] p-6"
           >
             <div className="mb-5 flex items-center justify-between gap-4">
               <h2 className="text-xl font-bold text-[#d9a441]">
-                Detalle de importacion
+                {modulo === "products"
+                  ? "Detalle del producto"
+                  : "Detalle de importación"}
               </h2>
 
               <button
@@ -1049,10 +1368,58 @@ export default function OperationsTable({
               <p role="alert" className="text-red-300">
                 {detalleError}
               </p>
+            ) : modulo === "products" && detalle ? (
+              <div className="space-y-5">
+                <div className="rounded-xl bg-[#29312d] p-5">
+                  <p className="text-xs uppercase tracking-wider text-[#d9a441]">
+                    Catálogo de productos
+                  </p>
+
+                  <h3 className="mt-2 text-2xl font-bold">
+                    {mostrar((detalle as Registro).name)}
+                  </h3>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {[
+                    ["product_id", "ID del producto"],
+                    ["presentation", "Presentación"],
+                    ["content_ml", "Contenido (ml)"],
+                    ["sale_price", "Precio unitario (MXN)"],
+                    ["status", "Estado"]
+                  ].map(([campo, etiqueta]) => (
+                    <div
+                      key={campo}
+                      className="rounded-xl border border-gray-700 bg-[#39423b] p-4"
+                    >
+                      <p className="mb-2 text-sm text-gray-400">
+                        {etiqueta}
+                      </p>
+
+                      {campo === "status" ? (
+                        <span className={`inline-flex rounded-md px-3 py-1 text-sm font-medium ${claseEstado(valorTabla(campo, detalle as Registro))}`}>
+                          {valorTabla(campo, detalle as Registro)}
+                        </span>
+                      ) : (
+                        <p className="font-semibold">
+                          {valorTabla(campo, detalle as Registro)}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
             ) : (
-              <pre className="whitespace-pre-wrap break-words rounded-xl bg-black/30 p-4 text-sm">
-                {JSON.stringify(detalle, null, 2)}
-              </pre>
+              detalle && typeof detalle === "object" ? (
+                <DetalleImportacion
+                  registro={detalle as Registro}
+                  catalogo={catalogo}
+                />
+              ) : (
+                <p className="text-gray-400">
+                  No hay información disponible.
+                </p>
+              )
             )}
           </section>
         </div>

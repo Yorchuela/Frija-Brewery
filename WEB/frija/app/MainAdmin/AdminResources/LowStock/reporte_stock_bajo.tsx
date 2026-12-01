@@ -93,7 +93,7 @@ export default function ReporteStockBajo() {
   const [busqueda, setBusqueda] = useState("");
   const [sucursal, setSucursal] = useState("");
   const [umbral, setUmbral] = useState(String(UMBRAL_STOCK_BAJO));
-  const [soloBajoMinimo, setSoloBajoMinimo] = useState(false);
+  const [soloBajoMinimo, setSoloBajoMinimo] = useState(true);
   const [orden, setOrden] = useState<Orden>("existencias");
   const [asc, setAsc] = useState(true);
 
@@ -134,8 +134,8 @@ export default function ReporteStockBajo() {
               estado: p?.status ?? "",
               sucursalId: i.branch_id,
               sucursal: nombreSucursal.get(i.branch_id) ?? `Sucursal #${i.branch_id}`,
-              minimo: Number(i.minimum_stock),
-              existencias: Number(i.stock),
+              minimo: i.minimum_stock == null || String(i.minimum_stock).trim() === "" ? NaN : Number(i.minimum_stock),
+              existencias: i.stock == null || String(i.stock).trim() === "" ? NaN : Number(i.stock),
             };
           })
         );
@@ -154,7 +154,7 @@ export default function ReporteStockBajo() {
   }, [router]);
 
   // Límite válido: entero positivo; si el campo queda vacío o inválido, 100
-  const limite = Number(umbral) > 0 ? Math.trunc(Number(umbral)) : UMBRAL_STOCK_BAJO;
+  const limite = Number.isSafeInteger(Number(umbral)) && Number(umbral) > 0 ? Number(umbral) : UMBRAL_STOCK_BAJO;
 
   const sucursalesConInventario = useMemo(() => {
     const unicas = new Map((filas ?? []).map((f) => [f.sucursalId, f.sucursal]));
@@ -166,9 +166,11 @@ export default function ReporteStockBajo() {
     const q = busqueda.trim().toLowerCase();
 
     const filtradas = filas.filter((f) => {
-      if (f.existencias >= limite) return false;
+      if (!Number.isSafeInteger(f.existencias) || f.existencias < 0) return false;
+      if (!Number.isSafeInteger(f.minimo) || f.minimo < 0) return false;
+      if (!soloBajoMinimo && f.existencias >= limite) return false;
       if (sucursal && String(f.sucursalId) !== sucursal) return false;
-      if (soloBajoMinimo && f.existencias > f.minimo) return false;
+      if (soloBajoMinimo && (f.existencias === 0 || f.existencias > f.minimo)) return false;
       if (!q) return true;
       return [f.nombre, f.marca, f.categoria, f.sucursal].some((t) =>
         t.toLowerCase().includes(q)
@@ -186,7 +188,7 @@ export default function ReporteStockBajo() {
     });
   }, [filas, busqueda, sucursal, soloBajoMinimo, limite, orden, asc]);
 
-  const bajoMinimo = visibles.filter((f) => f.existencias <= f.minimo).length;
+  const bajoMinimo = visibles.filter((f) => f.existencias > 0 && f.existencias <= f.minimo).length;
   const sucursalesAfectadas = new Set(visibles.map((f) => f.sucursalId)).size;
 
   const cambiarOrden = (col: Orden) => {
@@ -200,7 +202,7 @@ export default function ReporteStockBajo() {
   };
 
   const hayFiltros =
-    busqueda || sucursal || soloBajoMinimo || umbral !== String(UMBRAL_STOCK_BAJO);
+    busqueda || sucursal || !soloBajoMinimo || umbral !== String(UMBRAL_STOCK_BAJO);
   const propsOrden = { orden, asc, onOrdenar: cambiarOrden };
 
   return (
@@ -215,8 +217,8 @@ export default function ReporteStockBajo() {
         {/* RESUMEN */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
-            { etiqueta: `Con menos de ${entero.format(limite)}`, valor: entero.format(visibles.length) },
-            { etiqueta: "En su mínimo o debajo", valor: entero.format(bajoMinimo) },
+            { etiqueta: soloBajoMinimo ? "Registros con stock bajo" : `Con menos de ${entero.format(limite)}`, valor: entero.format(visibles.length) },
+            { etiqueta: "Stock bajo sin agotados", valor: entero.format(bajoMinimo) },
             { etiqueta: "Sucursales afectadas", valor: entero.format(sucursalesAfectadas) },
           ].map((t) => (
             <div
@@ -277,6 +279,7 @@ export default function ReporteStockBajo() {
               type="number"
               min={1}
               value={umbral}
+               disabled={soloBajoMinimo}
               onChange={(e) => setUmbral(e.target.value)}
               className={`${estiloInput} w-36 [color-scheme:dark]`}
             />
@@ -291,7 +294,7 @@ export default function ReporteStockBajo() {
               onChange={(e) => setSoloBajoMinimo(e.target.checked)}
               className="w-4 h-4 accent-[#D9A441] cursor-pointer"
             />
-            Solo los que están en su mínimo o debajo
+            Solo stock bajo según el mínimo (sin agotados)
           </label>
 
           {hayFiltros && (
@@ -300,7 +303,7 @@ export default function ReporteStockBajo() {
               onClick={() => {
                 setBusqueda("");
                 setSucursal("");
-                setSoloBajoMinimo(false);
+                setSoloBajoMinimo(true);
                 setUmbral(String(UMBRAL_STOCK_BAJO));
               }}
               className="px-5 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-all cursor-pointer"
@@ -341,7 +344,8 @@ export default function ReporteStockBajo() {
                 <tbody className="divide-y divide-white/10">
                   {visibles.map((f) => {
                     const est = ESTADOS[f.estado];
-                    const critico = f.existencias <= f.minimo;
+                    const agotado = f.existencias === 0;
+                    const critico = f.existencias > 0 && f.existencias <= f.minimo;
 
                     return (
                       <tr key={f.id} className="hover:bg-white/5 transition-colors">
@@ -368,12 +372,12 @@ export default function ReporteStockBajo() {
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <p
-                            className={`font-medium tabular-nums ${critico ? "text-red-400" : ""}`}
+                            className={`font-medium tabular-nums ${agotado ? "text-red-400" : critico ? "text-yellow-300" : ""}`}
                           >
                             {entero.format(f.existencias)}
-                            {critico && (
-                              <span className="ml-2 align-middle inline-block px-2 py-0.5 rounded-md border text-[10px] font-medium bg-red-500/15 text-red-300 border-red-500/30">
-                                Bajo mínimo
+                            {(critico || agotado) && (
+                              <span className={`ml-2 align-middle inline-block px-2 py-0.5 rounded-md border text-[10px] font-medium ${agotado ? "bg-red-500/15 text-red-300 border-red-500/30" : "bg-yellow-500/15 text-yellow-300 border-yellow-500/30"}`}>
+                                {agotado ? "Agotado" : "Stock bajo"}
                               </span>
                             )}
                           </p>
@@ -383,8 +387,8 @@ export default function ReporteStockBajo() {
                             aria-hidden
                           >
                             <div
-                              className={`h-full rounded-full ${critico ? "bg-red-400" : "bg-[#D9A441]"}`}
-                              style={{ width: `${Math.min((f.existencias / limite) * 100, 100)}%` }}
+                              className={`h-full rounded-full ${agotado ? "bg-red-400" : critico ? "bg-yellow-300" : "bg-[#D9A441]"}`}
+                              style={{ width: `${Math.min((f.existencias / (soloBajoMinimo ? Math.max(f.minimo, 1) : limite)) * 100, 100)}%` }}
                             />
                           </div>
                         </td>

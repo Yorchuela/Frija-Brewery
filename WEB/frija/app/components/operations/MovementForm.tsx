@@ -9,8 +9,8 @@ import type { ProductoAPI, InventarioAPI, SucursalAPI } from "@/lib/api";
 type Tipo = "IN" | "OUT" | "ADJUSTMENT";
 
 const TITULOS: Record<Tipo, string> = {
-  IN: "Entrada de mercancia",
-  OUT: "Salida de mercancia",
+  IN: "Entrada de mercancía",
+  OUT: "Salida de mercancía",
   ADJUSTMENT: "Ajuste de inventario"
 };
 
@@ -26,6 +26,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [confirmar, setConfirmar] = useState(false);
   const [actualizar, setActualizar] = useState(0);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
       setCargando(true);
       setError("");
       setMensaje("");
+      setConfirmar(false);
       setSucursal(null);
       setProductos([]);
       setInventario([]);
@@ -69,7 +71,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
         ]);
 
         if (s.status !== "ACTIVE") {
-          throw new Error("La sucursal no esta activa.");
+          throw new Error("La sucursal no está activa.");
         }
 
         if (!controller.signal.aborted) {
@@ -86,7 +88,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
           return;
         }
 
-        setError(err instanceof Error ? err.message : "Error de conexion.");
+        setError(err instanceof Error ? err.message : "Error de conexión.");
       } finally {
         if (!controller.signal.aborted) setCargando(false);
       }
@@ -100,7 +102,17 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
     x => Number(x.product_id) === Number(producto)
   );
 
-  const stock = Number(registro?.stock ?? 0);
+  const seleccionado = productos.find(
+    p => String(p.product_id) === producto
+  );
+
+  const stock = registro
+    ? registro.stock == null || String(registro.stock).trim() === ""
+      ? NaN
+      : Number(registro.stock)
+    : 0;
+
+  const stockValido = Number.isSafeInteger(stock) && stock >= 0;
   const unidades = Number(cantidad);
 
   const resultado =
@@ -109,6 +121,9 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
     unidades;
 
   const valido =
+    !cargando &&
+    !error &&
+    stockValido &&
     !!sucursal &&
     productos.some(p => String(p.product_id) === producto) &&
     cantidad.trim() !== "" &&
@@ -116,7 +131,8 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
     unidades >= (tipo === "ADJUSTMENT" ? 0 : 1) &&
     Number.isSafeInteger(resultado) &&
     resultado >= 0 &&
-    motivo.trim().length >= 3;
+    motivo.trim().length >= 3 &&
+    motivo.length <= 100;
 
   const campo =
     "w-full rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
@@ -142,7 +158,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
         onClick={() => setActualizar(n => n + 1)}
         className="rounded-md border border-gray-700 bg-[#39423b] px-4 py-2 text-sm disabled:opacity-40"
       >
-        Actualizar informacion
+        Actualizar información
       </button>
 
       {cargando ? (
@@ -157,9 +173,8 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
           onSubmit={e => {
             e.preventDefault();
             if (!valido) return;
-            setMensaje(
-              "Movimiento validado. El registro real permanece pendiente de autorizacion del equipo."
-            );
+            setMensaje("");
+            setConfirmar(true);
           }}
         >
           <div>
@@ -173,6 +188,12 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
 
           <label className="block">
             <span className="mb-2 block text-sm">Producto *</span>
+
+            {productos.length === 0 && (
+              <p className="mb-3 rounded-lg bg-yellow-500/10 p-3 text-sm text-yellow-200">
+                No hay productos activos disponibles.
+              </p>
+            )}
             <select
               required
               className={campo}
@@ -195,7 +216,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
             <div className="rounded-xl bg-black/30 p-5">
               <p className="text-sm text-gray-400">Existencias actuales</p>
               <p className="mt-2 text-3xl font-bold tracking-tight">
-                {producto ? stock : "—"}
+                {producto ? stockValido ? stock : "No disponible" : "—"}
               </p>
             </div>
 
@@ -204,7 +225,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
               <p className={`mt-2 text-3xl font-bold tracking-tight ${
                 resultado < 0 ? "text-red-400" : "text-[#d9a441]"
               }`}>
-                {producto && cantidad !== "" ? resultado : "—"}
+                {producto && cantidad.trim() !== "" && stockValido && Number.isSafeInteger(resultado) ? resultado : "—"}
               </p>
             </div>
           </div>
@@ -238,6 +259,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
             <textarea
               required
               minLength={3}
+              maxLength={100}
               className={campo}
               rows={4}
               value={motivo}
@@ -247,14 +269,17 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
               }}
               placeholder="Describe el motivo del movimiento"
             />
+            <span className="mt-2 block text-right text-xs text-gray-400">
+              {motivo.length}/100 caracteres
+            </span>
           </label>
 
           <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-sm text-yellow-200">
-            Formulario en modo de validacion. No modifica la base de datos.
+            Modo de validación. Los movimientos revisados no modifican la base de datos.
           </div>
 
           {mensaje && (
-            <p role="status" className="rounded-xl bg-[#2a302b] p-4">
+            <p role="status" className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-green-300">
               {mensaje}
             </p>
           )}
@@ -265,7 +290,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
               disabled={!valido}
               className="rounded-xl bg-[#d9a441] px-6 py-3 font-semibold text-black disabled:opacity-40"
             >
-              Validar movimiento
+              Revisar movimiento
             </button>
 
             <button
@@ -277,6 +302,122 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
             </button>
           </div>
         </form>
+      )}
+
+      {confirmar && valido && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Revisar movimiento"
+            className="max-h-[85vh] w-full max-w-2xl space-y-5 overflow-auto rounded-xl border border-gray-700 bg-[#414944] p-6"
+            onKeyDown={e => {
+              if (e.key === "Escape") setConfirmar(false);
+            }}
+          >
+            <div>
+              <h2 className="text-xl font-bold text-[#d9a441]">
+                Revisar movimiento
+              </h2>
+
+              <p className="mt-2 text-sm text-gray-300">
+                Comprueba la información antes de confirmar.
+              </p>
+            </div>
+
+            <div className="grid gap-3 rounded-xl bg-[#29312d] p-4 sm:grid-cols-2">
+              <div>
+                <p className="text-sm text-gray-400">Producto</p>
+                <p className="font-semibold">{seleccionado?.name}</p>
+                <p className="text-sm text-gray-300">
+                  {seleccionado?.presentation}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-400">Sucursal</p>
+                <p className="font-semibold">{sucursal?.name}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-400">Movimiento</p>
+                <p className="font-semibold">{TITULOS[tipo]}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-400">
+                  {tipo === "ADJUSTMENT" ? "Cantidad final" : "Cantidad"}
+                </p>
+                <p className="font-semibold">{unidades} unidades</p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-[#29312d] p-4">
+                <p className="text-sm text-gray-400">Stock actual</p>
+                <p className="mt-2 text-2xl font-bold">{stock}</p>
+              </div>
+
+              <div className="rounded-xl bg-[#29312d] p-4">
+                <p className="text-sm text-gray-400">Variación</p>
+                <p className={`mt-2 text-2xl font-bold ${
+                  resultado < stock ? "text-red-300" :
+                  resultado > stock ? "text-green-300" :
+                  "text-gray-300"
+                }`}>
+                  {resultado > stock ? "+" : ""}
+                  {resultado - stock}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#29312d] p-4">
+                <p className="text-sm text-gray-400">Stock resultante</p>
+                <p className="mt-2 text-2xl font-bold text-[#d9a441]">
+                  {resultado}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#29312d] p-4">
+              <p className="mb-2 text-sm text-gray-400">Motivo</p>
+              <p className="whitespace-pre-wrap break-words">
+                {motivo.trim()}
+              </p>
+            </div>
+
+            <p className="rounded-lg bg-yellow-500/10 p-3 text-sm text-yellow-200">
+              Esta confirmación únicamente valida el formulario.
+              No registra movimientos ni modifica existencias.
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                autoFocus
+                type="button"
+                onClick={() => setConfirmar(false)}
+                className="rounded-xl border border-gray-700 px-5 py-3"
+              >
+                Volver
+              </button>
+
+              <button
+                type="button"
+                disabled={!valido}
+                onClick={() => {
+                  if (!valido) return;
+
+                  setConfirmar(false);
+                  setMensaje(
+                    "Revisión completada correctamente. No se realizaron cambios en la base de datos."
+                  );
+                }}
+                className="rounded-xl bg-[#d9a441] px-5 py-3 font-semibold text-black disabled:opacity-40"
+              >
+                Confirmar revisión
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );

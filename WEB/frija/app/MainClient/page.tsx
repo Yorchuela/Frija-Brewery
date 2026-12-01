@@ -190,7 +190,7 @@ export default function CatalogoClientePage() {
         </div>
       </header>
 
-      <main className="flex-1 p-8 pt-24 max-w-7xl mx-auto w-full">
+      <main className="flex-1 p-4 sm:p-8 pt-24 sm:pt-24 max-w-7xl mx-auto w-full">
         {/* TÍTULO Y RUTA DE ACCESO */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight">Catálogo de Productos</h1>
@@ -203,31 +203,84 @@ export default function CatalogoClientePage() {
           </p>
         </div>
 
+        {productos !== null && !error && (
+          <div className="mb-5 flex items-center gap-3 rounded-xl border border-gray-800 border-l-4 border-l-[#d9a441] bg-[#2a302b] p-4">
+            <svg
+              aria-hidden="true"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+              className="text-[#d9a441]"
+            >
+              <path d="M12 3 3 7.5 12 12 21 7.5 12 3ZM3 7.5V17L12 21 21 17V7.5M12 12V21" />
+            </svg>
+
+            <span className="text-sm text-gray-300">
+              Productos del catálogo:
+              <strong className="ml-2 text-lg text-[#d9a441]">
+                {productos.length}
+              </strong>
+            </span>
+          </div>
+        )}
+
         {error ? (
-          <p className="text-sm text-red-400">{error}</p>
+          <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>
         ) : !productos ? (
-          <p className="text-sm text-gray-400">Cargando productos...</p>
+          <p role="status" className="rounded-xl border border-gray-800 bg-[#2a302b] p-5 text-sm text-gray-400">Cargando productos...</p>
         ) : productos.length === 0 ? (
           <p className="text-sm text-gray-400">No hay productos disponibles.</p>
         ) : (
           <section
             aria-label="Productos"
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+            className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
           >
             {productos.map((producto) => (
               <button
                 key={producto.id}
                 type="button"
                 onClick={() => setSeleccionado(producto)}
-                className="group bg-[#2a302b] border border-gray-800 rounded-xl p-4 h-52 flex flex-col items-center justify-between text-center text-gray-200 transition-colors hover:bg-[#d9a441] hover:border-[#d9a441] hover:text-[#120f0d] cursor-pointer"
+                className="group bg-[#2a302b] border border-gray-800 border-t-4 border-t-[#d9a441] rounded-xl p-4 min-h-72 flex flex-col items-center gap-3 text-center text-gray-200 transition-all duration-200 hover:bg-[#39423b] motion-safe:hover:-translate-y-1 hover:shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]"
               >
-                <ImagenProducto
-                  producto={producto}
-                  className="w-full h-32 transition-transform duration-300 ease-in-out group-hover:scale-105"
-                />
+                <div className="w-full rounded-lg bg-[#202521] p-3">
+                  <ImagenProducto
+                    producto={producto}
+                    className="w-full h-32 transition-transform duration-300 motion-safe:group-hover:scale-105"
+                  />
+                </div>
 
-                <span className="text-sm font-medium leading-tight">
+                <span className="text-xs text-gray-400">
+                  {[producto.brand, producto.category].filter(Boolean).join(" · ") || "Producto"}
+                </span>
+
+                <span className="text-sm font-semibold leading-tight break-words">
                   {producto.name}
+                </span>
+
+                <span className="text-xl font-bold text-[#d9a441] tabular-nums">
+                  {formatoMoneda(producto.price)}
+                </span>
+
+                <span className="mt-auto flex w-full items-center justify-center gap-2 border-t border-gray-700 pt-3 text-xs font-medium text-[#d9a441]">
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  Ver detalles
                 </span>
               </button>
             ))}
@@ -246,7 +299,7 @@ export default function CatalogoClientePage() {
             aria-modal="true"
             aria-label={`Detalles de ${seleccionado.name}`}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-2xl bg-[#2a302b] border border-gray-800 rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6"
+            className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#2a302b] border border-gray-800 border-t-4 border-t-[#d9a441] rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6"
           >
             <button
               type="button"

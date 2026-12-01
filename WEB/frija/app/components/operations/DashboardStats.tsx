@@ -91,54 +91,123 @@ export default function DashboardStats() {
     return () => controller.abort();
   }, [router, actualizar]);
 
+  function numeroValido(valor: unknown): number | null {
+    if (valor == null || String(valor).trim() === "") return null;
+
+    const numero = Number(valor);
+
+    return Number.isFinite(numero) && numero >= 0
+      ? numero
+      : null;
+  }
+
+  function stockValido(valor: unknown): number | null {
+    const numero = numeroValido(valor);
+
+    return numero !== null && Number.isSafeInteger(numero)
+      ? numero
+      : null;
+  }
+
   const activos = productos.filter(
     p => p.status === "ACTIVE"
-  ).length;
-
-  const unidades = inventario.reduce(
-    (total, p) => total + Number(p.stock), 0
-  );
-
-  const bajos = inventario.filter(
-    p => Number(p.stock) <= Number(p.minimum_stock)
-  ).length;
-
-  const agotados = inventario.filter(
-    p => Number(p.stock) === 0
   ).length;
 
   const precios = new Map(
     productos.map(p => [
       Number(p.product_id),
-      Number(p.sale_price)
+      numeroValido(p.sale_price)
     ])
   );
 
-  const valorCompleto = inventario.every(p =>
-    precios.has(Number(p.product_id)) &&
-    Number.isFinite(precios.get(Number(p.product_id)))
+  const registros = inventario.map(p => ({
+    stock: stockValido(p.stock),
+    minimo: stockValido(p.minimum_stock),
+    precio: precios.get(Number(p.product_id)) ?? null
+  }));
+
+  const incompletos = registros.filter(
+    p => p.stock === null ||
+      p.minimo === null ||
+      p.precio === null
+  ).length;
+
+  const unidades = registros.reduce(
+    (total, p) => total + (p.stock ?? 0), 0
   );
 
-  const valor = inventario.reduce(
+  const unidadesCompletas =
+    registros.every(p => p.stock !== null) &&
+    Number.isSafeInteger(unidades);
+
+  const bajos = registros.filter(
+    p => p.stock !== null &&
+      p.minimo !== null &&
+      p.stock > 0 &&
+      p.stock <= p.minimo
+  ).length;
+
+  const agotados = registros.filter(
+    p => p.stock === 0
+  ).length;
+
+  const bajosCompletos = registros.every(
+    p => p.stock !== null &&
+      (p.stock === 0 || p.minimo !== null)
+  );
+
+  const valor = registros.reduce(
     (total, p) =>
-      total + Number(p.stock) *
-      (precios.get(Number(p.product_id)) ?? 0),
+      total + (p.stock ?? 0) * (p.precio ?? 0),
     0
   );
+
+  const valorCompleto =
+    unidadesCompletas &&
+    registros.every(
+      p => p.stock === 0 || p.precio !== null
+    ) &&
+    Number.isFinite(valor);
 
   const moneda = new Intl.NumberFormat("es-MX", {
     style: "currency",
     currency: "MXN"
   });
 
+  const formato = new Intl.NumberFormat("es-MX");
+
   const indicadores = [
-    { titulo: "Productos activos del catalogo", valor: activos },
-    { titulo: "Unidades disponibles", valor: unidades },
-    { titulo: "Stock bajo", valor: bajos },
-    { titulo: "Productos agotados", valor: agotados },
+    {
+      titulo: "Productos activos del catálogo",
+      valor: formato.format(activos)
+    },
+    {
+      titulo: "Unidades disponibles",
+      valor: unidadesCompletas
+        ? formato.format(unidades)
+        : "No disponible"
+    },
+    {
+      titulo: "Stock bajo",
+      valor: bajosCompletos
+        ? formato.format(bajos)
+        : "No disponible"
+    },
+    {
+      titulo: "Productos agotados",
+      valor: registros.every(p => p.stock !== null)
+        ? formato.format(agotados)
+        : "No disponible"
+    },
     {
       titulo: "Valor estimado a precio de venta",
-      valor: valorCompleto ? moneda.format(valor) : "No disponible"
+      valor: valorCompleto
+        ? moneda.format(valor)
+        : "No disponible"
+    },
+    {
+      titulo: "Registros con datos incompletos",
+      valor: formato.format(incompletos)
     }
   ];
 
@@ -176,19 +245,81 @@ export default function DashboardStats() {
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {indicadores.map(i => (
-            <article
-              key={i.titulo}
-              className="rounded-xl border border-gray-800 bg-[#2a302b] p-5"
-            >
-              <p className="text-sm text-gray-400">
-                {i.titulo}
-              </p>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-[#d9a441]">
-                {i.valor}
-              </p>
-            </article>
-          ))}
+          {indicadores.map((i, indice) => {
+            const estilos = [
+              {
+                color: "text-[#d9a441]",
+                fondo: "bg-yellow-500/10",
+                borde: "border-l-[#d9a441]",
+                icono: "M12 3 3 7.5 12 12 21 7.5 12 3ZM3 7.5V17L12 21 21 17V7.5M12 12V21"
+              },
+              {
+                color: "text-blue-400",
+                fondo: "bg-blue-500/10",
+                borde: "border-l-blue-400",
+                icono: "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"
+              },
+              {
+                color: "text-yellow-300",
+                fondo: "bg-yellow-500/10",
+                borde: "border-l-yellow-300",
+                icono: "M12 3 22 21H2L12 3ZM12 9V14M12 17V18"
+              },
+              {
+                color: "text-red-400",
+                fondo: "bg-red-500/10",
+                borde: "border-l-red-400",
+                icono: "M12 3 3 7.5 12 12 21 7.5 12 3ZM3 7.5V17L12 21M12 12V21M16 14L22 20M22 14L16 20"
+              },
+              {
+                color: "text-green-300",
+                fondo: "bg-green-500/10",
+                borde: "border-l-green-300",
+                icono: "M3 5H19V9M3 5V19H21V9H3M21 12H15V16H21"
+              },
+              {
+                color: "text-gray-300",
+                fondo: "bg-gray-500/10",
+                borde: "border-l-gray-400",
+                icono: "M8 4H5V21H19V4H16M8 2H16V6H8ZM8 13L11 16 16 10"
+              }
+            ];
+
+            const estilo = estilos[indice] ?? estilos[0];
+
+            return (
+              <article
+                key={i.titulo}
+                className={`rounded-xl border border-gray-800 border-l-4 bg-[#2a302b] p-5 transition-colors hover:bg-[#39423b] ${estilo.borde}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm text-gray-400">
+                    {i.titulo}
+                  </p>
+
+                  <div className={`shrink-0 rounded-lg p-2 ${estilo.fondo} ${estilo.color}`}>
+                    <svg
+                      aria-hidden="true"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d={estilo.icono} />
+                    </svg>
+                  </div>
+                </div>
+
+                <p className={`mt-3 break-words text-2xl font-bold tracking-tight ${estilo.color}`}>
+                  {i.valor}
+                </p>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>

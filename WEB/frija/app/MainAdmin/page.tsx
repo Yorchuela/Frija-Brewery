@@ -123,16 +123,16 @@ function haceCuanto(
 
 // Clases compartidas por los botones de Acciones Rápidas
 const accionClase =
-  "group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
+  "group min-h-36 bg-[#2a302b] border border-gray-800 border-l-4 p-4 rounded-xl flex flex-col items-center justify-center gap-2 text-center cursor-pointer hover:bg-[#39423b] transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
 
 const imagenClase =
-  "object-contain mb-1 transition-all duration-300 ease-in-out group-hover:brightness-0 group-hover:opacity-80 group-hover:scale-105";
+  "object-contain mb-1 transition-transform duration-200 group-hover:scale-110";
 
 const textoClase =
-  "text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors";
+  "text-sm text-gray-300 font-medium transition-colors group-hover:text-white";
 
 const contadorClase =
-  "mt-1 text-lg font-bold text-white group-hover:text-[#120f0d] transition-colors";
+  "mt-1 text-2xl font-bold tracking-tight";
 
 const contador = (valor: number | null) =>
   valor === null ? "—" : valor.toLocaleString("es-MX");
@@ -292,6 +292,14 @@ export default function Home() {
               ? null
               : inventario.filter(
                   (i) =>
+                    i.stock != null &&
+                    i.minimum_stock != null &&
+                    String(i.stock).trim() !== "" &&
+                    String(i.minimum_stock).trim() !== "" &&
+                    Number.isSafeInteger(Number(i.stock)) &&
+                    Number.isSafeInteger(Number(i.minimum_stock)) &&
+                    Number(i.stock) > 0 &&
+                    Number(i.minimum_stock) >= 0 &&
                     Number(i.stock) <= Number(i.minimum_stock)
                 ).length,
 
@@ -435,15 +443,15 @@ export default function Home() {
             <div>
 
               <p className="text-sm font-medium text-gray-400 mb-3">
-                Acciones Rapidas
+                Acciones rápidas
               </p>
 
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
 
                 {/* Botón Reporte de Ventas */}
                 <Link
                   href="/MainAdmin/AdminResources/Reports/OverallSales"
-                  className={accionClase}
+                  className={`${accionClase} border-l-[#d9a441]`}
                 >
                   <Image
                     src="/Images/icons/ventas.svg"
@@ -456,13 +464,17 @@ export default function Home() {
                   <span className={textoClase}>
                     Reporte de Ventas
                   </span>
+
+                  <span className="mt-1 text-xs font-semibold text-[#d9a441]">
+                    Consultar reporte
+                  </span>
                 </Link>
 
-                {/* Botón Productos Stock Bajo */}
+                {/* Botón Productos con stock bajo */}
                 <Link
                   href="/MainAdmin/AdminResources/LowStock"
-                  className={accionClase}
-                  title="Productos con existencias en su mínimo o por debajo"
+                  className={`${accionClase} border-l-yellow-300`}
+                  title="Productos con existencias positivas en su mínimo o por debajo"
                 >
                   <Image
                     src="/Images/icons/p.png"
@@ -473,10 +485,10 @@ export default function Home() {
                   />
 
                   <span className={textoClase}>
-                    Productos Stock Bajo
+                    Productos con stock bajo
                   </span>
 
-                  <span className={contadorClase}>
+                  <span className={`${contadorClase} text-yellow-300`}>
                     {contador(contadores.stockBajo)}
                   </span>
                 </Link>
@@ -484,7 +496,7 @@ export default function Home() {
                 {/* Botón Personal Activo */}
                 <Link
                   href="/MainAdmin/AdminResources/Users"
-                  className={accionClase}
+                  className={`${accionClase} border-l-green-300`}
                 >
                   <Image
                     src="/Images/icons/u.png"
@@ -498,7 +510,7 @@ export default function Home() {
                     Personal Activo
                   </span>
 
-                  <span className={contadorClase}>
+                  <span className={`${contadorClase} text-green-300`}>
                     {contador(contadores.personal)}
                   </span>
                 </Link>
@@ -506,7 +518,7 @@ export default function Home() {
                 {/* Botón Importaciones Pendientes */}
                 <Link
                   href="/MainAdmin/AdminResources/Imports"
-                  className={accionClase}
+                  className={`${accionClase} border-l-blue-400`}
                 >
                   <Image
                     src="/Images/icons/imports.png"
@@ -520,7 +532,7 @@ export default function Home() {
                     Importaciones Pendientes
                   </span>
 
-                  <span className={contadorClase}>
+                  <span className={`${contadorClase} text-blue-400`}>
                     {contador(contadores.importaciones)}
                   </span>
                 </Link>
