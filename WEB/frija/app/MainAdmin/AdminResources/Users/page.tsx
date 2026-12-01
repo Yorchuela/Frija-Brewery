@@ -136,14 +136,14 @@ export default function TablaUsuarios() {
 
             <p className="text-sm italic text-gray-400 mt-1">
               <Link
-                href="/Inicio"
+                href="/MainAdmin"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Inicio
               </Link>{" "}
               &gt;{" "}
               <Link
-                href="/Inicio/AdminResources"
+                href="/MainAdmin/AdminResources"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Administración
@@ -163,7 +163,7 @@ export default function TablaUsuarios() {
             />
 
             <Link
-              href="/Inicio/AdminResources/Users/New"
+              href="/MainAdmin/AdminResources/Users/New"
               className="bg-[#39423b] hover:bg-[#d9a441] text-gray-200 hover:text-[#120f0d] border border-gray-700 hover:border-[#d9a441] text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
             >
               + Agregar Usuario
@@ -247,7 +247,7 @@ export default function TablaUsuarios() {
                       rol={user.rol}
                       activo={user.activo}
                       onModificar={(id) => {
-                        router.push(`/Inicio/AdminResources/Users/${id}`);
+                        router.push(`/MainAdmin/AdminResources/Users/${id}`);
                       }}
                     />
                   ))

@@ -44,6 +44,14 @@ async function obtenerActividades(): Promise<Actividad[]> {
   ];
 }
 
+// Clases compartidas por los botones de Acciones Rápidas
+const accionClase =
+  "group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
+const iconoClase =
+  "text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors";
+const textoClase =
+  "text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors";
+
 export default async function Home() {
   const actividades = await obtenerActividades();
 
@@ -57,14 +65,16 @@ export default async function Home() {
             <h1 className="text-3xl font-bold tracking-tight">Inicio</h1>
             <p className="text-sm text-gray-400 mt-1">Actividad Reciente</p>
           </div>
-          <span className="text-sm text-[#d9a441] font-medium hover:underline cursor-pointer">
-            <a href="\Inicio\AdminResources">&gt; Administración De Recursos</a>
-          </span>
+          <Link
+            href="/MainAdmin/AdminResources"
+            className="text-sm text-[#d9a441] font-medium hover:underline"
+          >
+            &gt; Administración De Recursos
+          </Link>
         </div>
 
         {/*SECCION IZQ*/}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
           {/* Actividad Reciente -------------------------------------------->*/}
           <div className="lg:col-span-6 bg-[#2a302b] p-6 rounded-xl border border-gray-800 flex flex-col gap-4">
             {actividades.length === 0 ? (
@@ -88,9 +98,8 @@ export default async function Home() {
 
           {/*SECCION DER*/}
           <div className="lg:col-span-6 flex flex-col gap-6">
-
             {/*Sucursales activas --------------------------------> */}
-            <div className="bg-a[#2a302b] p-6 rounded-xl border border-gray-800">
+            <div className="bg-[#2a302b] p-6 rounded-xl border border-gray-800">
               <h2 className="text-lg font-semibold mb-4">Sucursales activas</h2>
               <div className="flex flex-col gap-3">
                 <div className="h-14 bg-[#39423b] rounded-lg"></div>
@@ -105,54 +114,35 @@ export default async function Home() {
               </p>
 
               <div className="grid grid-cols-4 gap-3">
-                {/* Botón Ver Reporte de Ventas ---------------------------> */}
+                {/* Botón Reporte de Ventas ---------------------------> */}
                 <Link
-                    href="/Inicio/AdminResources/Reports/OverallSales"
-                    className="text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors"
-                  >
-                <div className="group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors">
-                  <span className="text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors">
-                    📊
-                  </span>
-                    Ver Reporte de Ventas
-                </div>
+                  href="/MainAdmin/AdminResources/Reports/OverallSales"
+                  className={accionClase}
+                >
+                  <span className={iconoClase}>📊</span>
+                  <span className={textoClase}>Reporte de Ventas</span>
                 </Link>
 
                 {/* Botón Productos Stock Bajo ----------------------------> */}
-                <div className="group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors">
-                  <span className="text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors">
-                    📉
-                  </span>
-                  <span className="text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors">
-                    Productos Stock Bajo
-                  </span>
+                <div className={accionClase}>
+                  <span className={iconoClase}>📉</span>
+                  <span className={textoClase}>Productos Stock Bajo</span>
                 </div>
 
                 {/* Botón Personal Activo ---------------------------------> */}
                 <Link
-                    href="/Inicio/AdminResources/Users"
-                    className="text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors"
+                  href="/MainAdmin/AdminResources/Users"
+                  className={accionClase}
                 >
-                <div className="group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors">
-                  <span className="text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors">
-                    👤
-                  </span>
-                  <span className="text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors">
-                    Personal Activo
-                  </span>
-                </div>
+                  <span className={iconoClase}>👤</span>
+                  <span className={textoClase}>Personal Activo</span>
                 </Link>
 
                 {/* Botón Importaciones Pendientes ------------------------> */}
-                <div className="group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors">
-                  <span className="text-[#d9a441] group-hover:text-[#120f0d] text-xl mb-1 transition-colors">
-                    📦
-                  </span>
-                  <span className="text-xs text-gray-300 group-hover:text-[#120f0d] font-medium transition-colors">
-                    Importaciones Pendientes
-                  </span>
+                <div className={accionClase}>
+                  <span className={iconoClase}>📦</span>
+                  <span className={textoClase}>Importaciones Pendientes</span>
                 </div>
-
               </div>
             </div>
           </div>

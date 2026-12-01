@@ -36,7 +36,7 @@ export default function Home() {
   // Si ya hay una sesión válida, ir directo a Inicio.
   useEffect(() => {
     if (getToken()) {
-      router.replace("/Inicio");
+      router.replace("/MainAdmin");
     }
   }, [router]);
 
@@ -79,7 +79,7 @@ export default function Home() {
       }
 
       saveSession(result.data.token, result.data.expires_at);
-      router.push("/Inicio");
+      router.push("/MainAdmin");
 
     } catch (error) {
       // El error se muestra en el formulario; no se registra en consola
