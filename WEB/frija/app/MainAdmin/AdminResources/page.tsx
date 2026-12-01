@@ -46,19 +46,19 @@ const reportesRecursos: TarjetaRecurso[] = [
   {
     id: "reporte-ventas",
     titulo: "Ventas",
-    imagen: "/Images/icons/ventas.png",
+    imagen: "/Images/icons/car.png",
     href: "/MainAdmin/AdminResources/Reports/OverallSales",
   },
   {
     id: "reporte-productos",
     titulo: "Productos",
-    imagen: "/Images/icons/reportes.png",
+    imagen: "/Images/icons/history.png",
     href: "/MainAdmin/AdminResources/ProductsReports",
   },
   {
     id: "reporte-importaciones",
     titulo: "Importaciones",
-    imagen: "/Images/icons/importaciones.png",
+    imagen: "/Images/icons/imports.png",
     href: "/MainAdmin/AdminResources/Imports",
   },
 ];

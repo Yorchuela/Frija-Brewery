@@ -360,7 +360,7 @@ export default function Home() {
                 {/* Botón Importaciones Pendientes: pendientes o en tránsito --> */}
                 <Link href="/MainAdmin/AdminResources/Imports" className={accionClase}>
                   <Image
-                    src="/Images/icons/importaciones.png"
+                    src="/Images/icons/imports.png"
                     alt=""
                     width={32}
                     height={32}
