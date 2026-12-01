@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
+const LISTA = "/MainAdmin/AdminResources/Users";
+
 // Valores del enum `role` en la base, con su nombre en pantalla.
 const ROLES: { valor: string; etiqueta: string }[] = [
   { valor: "ADMIN", etiqueta: "Administrador" },
@@ -65,10 +67,12 @@ function traducirError(error?: string): string {
 }
 
 const estiloInput =
-  "w-full bg-[#4c514d] text-white text-sm px-4 py-2.5 rounded-lg border border-transparent focus:border-[#d9a441] focus:outline-none transition-colors";
+  "w-full bg-[#414944] text-white text-sm px-4 py-3 rounded-xl border border-white/10 placeholder:text-gray-400 outline-none focus:border-[#D9A441] focus:ring-1 focus:ring-[#D9A441]/30 transition-all";
 
-const estiloSelect =
-  "w-full bg-[#d9a441] hover:bg-[#e3b14f] text-[#1f2420] text-sm font-medium px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/60 transition-colors cursor-pointer";
+const estiloLabel = "block text-sm font-medium text-gray-200 mb-2";
+
+const estiloSeccion =
+  "text-xs font-semibold text-[#D9A441] mb-5 uppercase tracking-widest";
 
 export default function EditarUsuario() {
   const router = useRouter();
@@ -200,7 +204,7 @@ export default function EditarUsuario() {
         throw new Error(traducirError(resultado.error));
       }
 
-      router.push("/MainAdmin/AdminResources/Users");
+      router.push(LISTA);
     } catch (err) {
       setFeedback({
         tipo: "error",
@@ -213,219 +217,261 @@ export default function EditarUsuario() {
     }
   };
 
+  const subtitulo = form
+    ? `${form.first_name} ${form.paternal_last_name}`.trim() ||
+      "Actualiza los datos del usuario"
+    : "Actualiza los datos del usuario";
+
   return (
-    <div className="min-h-screen text-white flex flex-col font-sans">
-      {/* BARRA SUPERIOR CLARA DE LA VISTA */}
-      <div className="w-full bg-[#f4f1ec] text-[#1f2420] px-8 py-3.5 border-b border-black/10 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-medium tracking-tight">
-            Modificar Usuario
-          </h1>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      {/* Ventana flotante */}
+      <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
+        {/* Encabezado */}
+        <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
+              ✎
+            </div>
+
+            <div>
+              <h1 className="text-xl font-semibold">Modificar Usuario</h1>
+              <p className="text-xs text-gray-300 mt-1">{subtitulo}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Cerrar"
+            onClick={() => router.push(LISTA)}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-300 hover:bg-white/10 hover:text-white transition-colors text-2xl cursor-pointer"
+          >
+            ×
+          </button>
         </div>
 
-        <p className="text-sm italic text-gray-500">
-          <Link
-            href="/MainAdmin/AdminResources/Users"
-            className="hover:text-[#b8862a] transition-colors"
-          >
-            Usuarios
-          </Link>{" "}
-          &gt; {form ? `${form.first_name} ${form.paternal_last_name}` : "..."}
-        </p>
-      </div>
-
-      <main className="flex-1 p-8 max-w-6xl mx-auto w-full">
-        {cargando ? (
-          <p className="text-sm text-gray-400">Cargando usuario...</p>
-        ) : errorCarga || !form ? (
-          <div className="flex flex-col items-start gap-4">
-            <p className="text-sm text-red-400">
-              {errorCarga || "No se pudo cargar el usuario."}
-            </p>
-            <Link
-              href="/MainAdmin/AdminResources/Users"
-              className="text-sm text-gray-300 hover:text-[#d9a441] transition-colors"
-            >
-              &larr; Volver a Usuarios
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={guardar} className="flex flex-col gap-10 mt-2">
-            {/* BLOQUE 1: Nombre y apellidos */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
-              <div className="flex flex-col gap-6">
-                <div>
-                  <label htmlFor="first_name" className="block text-sm font-medium text-gray-200 mb-2">
-                    Nombre <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="first_name"
-                    type="text"
-                    required
-                    maxLength={50}
-                    value={form.first_name}
-                    onChange={(e) => cambiar("first_name", e.target.value)}
-                    className={estiloInput}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="paternal_last_name" className="block text-sm font-medium text-gray-200 mb-2">
-                    Apellido Paterno <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="paternal_last_name"
-                    type="text"
-                    required
-                    maxLength={50}
-                    value={form.paternal_last_name}
-                    onChange={(e) => cambiar("paternal_last_name", e.target.value)}
-                    className={estiloInput}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="maternal_last_name" className="block text-sm font-medium text-gray-200 mb-2">
-                  Apellido Materno
-                </label>
-                <input
-                  id="maternal_last_name"
-                  type="text"
-                  maxLength={50}
-                  value={form.maternal_last_name}
-                  onChange={(e) => cambiar("maternal_last_name", e.target.value)}
-                  className={estiloInput}
-                />
-              </div>
+        {/* Contenido desplazable */}
+        <div className="overflow-y-auto flex-1">
+          {cargando ? (
+            <p className="p-8 text-sm text-gray-400">Cargando usuario...</p>
+          ) : errorCarga || !form ? (
+            <div className="p-8 flex flex-col items-start gap-4">
+              <p role="alert" className="text-sm text-red-400">
+                {errorCarga || "No se pudo cargar el usuario."}
+              </p>
+              <Link
+                href={LISTA}
+                className="text-sm text-gray-300 hover:text-[#D9A441] transition-colors"
+              >
+                &larr; Volver a Usuarios
+              </Link>
             </div>
+          ) : (
+            <form onSubmit={guardar} className="p-8 space-y-7">
+              {/* DATOS PERSONALES */}
+              <section>
+                <h2 className={estiloSeccion}>Datos personales</h2>
 
-            {/* BLOQUE 2: Correo, teléfono y contraseña */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
-              <div className="flex flex-col gap-6">
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-200 mb-2">
-                    Correo <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    maxLength={100}
-                    value={form.email}
-                    onChange={(e) => cambiar("email", e.target.value)}
-                    className={estiloInput}
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="md:col-span-2">
+                    <label htmlFor="first_name" className={estiloLabel}>
+                      Nombre <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <input
+                      id="first_name"
+                      type="text"
+                      required
+                      maxLength={50}
+                      value={form.first_name}
+                      onChange={(e) => cambiar("first_name", e.target.value)}
+                      placeholder="Ingresa el nombre"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="paternal_last_name" className={estiloLabel}>
+                      Apellido paterno <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <input
+                      id="paternal_last_name"
+                      type="text"
+                      required
+                      maxLength={50}
+                      value={form.paternal_last_name}
+                      onChange={(e) =>
+                        cambiar("paternal_last_name", e.target.value)
+                      }
+                      placeholder="Ingresa el apellido paterno"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="maternal_last_name" className={estiloLabel}>
+                      Apellido materno
+                    </label>
+                    <input
+                      id="maternal_last_name"
+                      type="text"
+                      maxLength={50}
+                      value={form.maternal_last_name}
+                      onChange={(e) =>
+                        cambiar("maternal_last_name", e.target.value)
+                      }
+                      placeholder="Ingresa el apellido materno"
+                      className={estiloInput}
+                    />
+                  </div>
                 </div>
+              </section>
 
-                <div>
-                  <label htmlFor="phone" className="block text-sm font-medium text-gray-200 mb-2">
-                    Teléfono
-                  </label>
-                  <input
-                    id="phone"
-                    type="tel"
-                    maxLength={15}
-                    value={form.phone}
-                    onChange={(e) => cambiar("phone", e.target.value)}
-                    className={estiloInput}
-                  />
+              <div className="border-t border-white/10" />
+
+              {/* CONTACTO Y ACCESO */}
+              <section>
+                <h2 className={estiloSeccion}>Contacto y acceso</h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="email" className={estiloLabel}>
+                      Correo electrónico <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      required
+                      maxLength={100}
+                      value={form.email}
+                      onChange={(e) => cambiar("email", e.target.value)}
+                      placeholder="Ingresa el correo electrónico"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="phone" className={estiloLabel}>
+                      Teléfono
+                    </label>
+                    <input
+                      id="phone"
+                      type="tel"
+                      maxLength={15}
+                      value={form.phone}
+                      onChange={(e) => cambiar("phone", e.target.value)}
+                      placeholder="Ingresa el teléfono"
+                      className={estiloInput}
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="password" className={estiloLabel}>
+                      Nueva contraseña
+                    </label>
+                    <input
+                      id="password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={form.password}
+                      onChange={(e) => cambiar("password", e.target.value)}
+                      placeholder="Déjala vacía para no cambiarla"
+                      className={estiloInput}
+                    />
+                    <p className="mt-2 text-xs text-gray-400">
+                      Mínimo 8 caracteres.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </section>
 
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-200 mb-2">
-                  Nueva contraseña
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={form.password}
-                  onChange={(e) => cambiar("password", e.target.value)}
-                  placeholder="Déjala vacía para no cambiarla"
-                  className={`${estiloInput} placeholder:text-gray-400 placeholder:italic`}
-                />
-                <p className="mt-2 text-xs text-gray-400">
-                  Mínimo 8 caracteres.
+              <div className="border-t border-white/10" />
+
+              {/* ROL Y ESTADO */}
+              <section>
+                <h2 className={estiloSeccion}>Rol y estado</h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="role" className={estiloLabel}>
+                      Rol <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <select
+                      id="role"
+                      value={form.role}
+                      onChange={(e) => cambiar("role", e.target.value)}
+                      className={`${estiloInput} cursor-pointer`}
+                    >
+                      {ROLES.map((r) => (
+                        <option
+                          key={r.valor}
+                          value={r.valor}
+                          className="bg-[#29312D] text-white"
+                        >
+                          {r.etiqueta}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="status" className={estiloLabel}>
+                      Estado <span className="text-[#D9A441]">*</span>
+                    </label>
+                    <select
+                      id="status"
+                      value={form.status}
+                      onChange={(e) => cambiar("status", e.target.value)}
+                      className={`${estiloInput} cursor-pointer`}
+                    >
+                      {ESTADOS.map((s) => (
+                        <option
+                          key={s.valor}
+                          value={s.valor}
+                          className="bg-[#29312D] text-white"
+                        >
+                          {s.etiqueta}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              {/* MENSAJE DE ESTADO */}
+              {feedback && (
+                <p
+                  role="alert"
+                  className={`text-sm rounded-xl p-3 border ${
+                    feedback.tipo === "error"
+                      ? "text-red-300 bg-red-500/10 border-red-500/20"
+                      : "text-emerald-300 bg-emerald-500/10 border-emerald-500/20"
+                  }`}
+                >
+                  {feedback.texto}
                 </p>
+              )}
+
+              {/* BOTONES */}
+              <div className="flex flex-col-reverse sm:flex-row justify-end items-center gap-3 pt-5 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => router.push(LISTA)}
+                  className="w-full sm:w-auto px-6 py-3 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-all cursor-pointer"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={enviando}
+                  className="w-full sm:w-auto px-7 py-3 text-sm font-semibold text-[#171A18] bg-[#D9A441] hover:bg-[#E3B14F] disabled:opacity-60 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer"
+                >
+                  {enviando ? "Guardando..." : "Guardar cambios"}
+                </button>
               </div>
-            </div>
-
-            {/* BLOQUE 3: Rol, estado y botones */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-              <div className="w-full md:w-1/2 md:pr-8 grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="role" className="block text-sm font-medium text-gray-200 mb-2">
-                    Rol <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="role"
-                    value={form.role}
-                    onChange={(e) => cambiar("role", e.target.value)}
-                    className={estiloSelect}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r.valor} value={r.valor}>
-                        {r.etiqueta}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="status" className="block text-sm font-medium text-gray-200 mb-2">
-                    Estado <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="status"
-                    value={form.status}
-                    onChange={(e) => cambiar("status", e.target.value)}
-                    className={estiloSelect}
-                  >
-                    {ESTADOS.map((s) => (
-                      <option key={s.valor} value={s.valor}>
-                        {s.etiqueta}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-end gap-3">
-                {feedback && (
-                  <p
-                    role="alert"
-                    className={`text-sm font-medium ${
-                      feedback.tipo === "error" ? "text-red-400" : "text-[#d9a441]"
-                    }`}
-                  >
-                    {feedback.texto}
-                  </p>
-                )}
-
-                <div className="flex items-center gap-6">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/MainAdmin/AdminResources/Users")}
-                    className="text-sm font-medium text-gray-200 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={enviando}
-                    className="bg-[#d9a441] hover:bg-[#e3b14f] disabled:opacity-60 text-[#1f2420] font-medium text-sm px-8 py-3 rounded-lg shadow-md transition-colors cursor-pointer"
-                  >
-                    {enviando ? "Guardando..." : "Guardar cambios"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </form>
-        )}
-      </main>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

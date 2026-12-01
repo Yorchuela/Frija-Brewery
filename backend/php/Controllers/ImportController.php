@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace Apicore\Controllers;
 
+use Apicore\Core\ForbiddenError;
 use Apicore\Models\Import;
+use Apicore\Schemas\BaseSchema;
 use Apicore\Schemas\ImportSchema;
 use ValueError;
 
@@ -11,6 +13,24 @@ final class ImportController extends BaseController
 {
     protected const MODEL_CLASS = Import::class;
     protected const SCHEMA = ImportSchema::class;
+
+    /**
+     * Import report (GET /imports): ADMIN only, because it shows supplier
+     * costs. Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD, both inclusive.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getAll(?int $page = null, ?int $size = null): array
+    {
+        // Role first, before touching the database
+        if (($this->authUser['role'] ?? null) !== 'ADMIN') {
+            throw new ForbiddenError('Only ADMIN can view imports');
+        }
+
+        $range = BaseSchema::dateRange($this->query ?? []);
+
+        return $this->model->listImports($range['from'], $range['to'], $page, $size);
+    }
 
     public function create(array $data): int
     {

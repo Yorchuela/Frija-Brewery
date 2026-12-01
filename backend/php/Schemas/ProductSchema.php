@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Apicore\Schemas;
 
+use ValueError;
+
 final class ProductSchema
 {
     public const STATUSES = [
@@ -84,6 +86,35 @@ final class ProductSchema
                 self::STATUSES,
                 $partial,
             );
+        }
+
+        self::validateImageUrl($data);
+    }
+
+    /** products.image_url is VARCHAR(500). */
+    public const IMAGE_URL_MAX_LENGTH = 500;
+
+    /**
+     * image_url is optional: null or "" removes the image; anything else must
+     * be an absolute http(s) URL.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function validateImageUrl(array $data): void
+    {
+        BaseSchema::validateString($data, 'image_url', self::IMAGE_URL_MAX_LENGTH);
+
+        $url = $data['image_url'] ?? null;
+        if ($url === null || trim($url) === '') {
+            return;
+        }
+
+        $scheme = strtolower((string) parse_url(trim($url), PHP_URL_SCHEME));
+        if (
+            filter_var(trim($url), FILTER_VALIDATE_URL) === false
+            || !in_array($scheme, ['http', 'https'], true)
+        ) {
+            throw new ValueError('image_url must be an http or https URL');
         }
     }
 }

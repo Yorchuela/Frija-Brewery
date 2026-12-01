@@ -16,6 +16,7 @@ final class Product extends BaseModel
         'content_ml',
         'alcohol_content',
         'sale_price',
+        'image_url', // URL externa de la imagen, o NULL
         'status',
     ];
 

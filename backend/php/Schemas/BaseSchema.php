@@ -318,4 +318,33 @@ final class BaseSchema
             throw new ValueError($field . ' must be a JSON object or array');
         }
     }
+
+    /**
+     * Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD of a report, both inclusive.
+     *
+     * Returns ['from' => ?string, 'to' => ?string]; empty values become null.
+     *
+     * @param array<string, mixed> $query
+     * @return array{from: ?string, to: ?string}
+     */
+    public static function dateRange(array $query): array
+    {
+        $range = [];
+        foreach (['from', 'to'] as $name) {
+            $value = $query[$name] ?? null;
+            if (is_array($value)) {
+                throw new ValueError($name . ' must be a date like 2026-01-31');
+            }
+            $range[$name] = $value === null || $value === '' ? null : (string) $value;
+        }
+
+        self::validateDate($range, 'from');
+        self::validateDate($range, 'to');
+
+        if ($range['from'] !== null && $range['to'] !== null && $range['from'] > $range['to']) {
+            throw new ValueError('from must be on or before to');
+        }
+
+        return $range;
+    }
 }

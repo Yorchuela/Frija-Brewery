@@ -39,6 +39,12 @@ final class ProductController extends BaseController
             }
         }
 
+        // Sin imagen se guarda NULL; con imagen, sin espacios alrededor
+        if (array_key_exists('image_url', $data)) {
+            $url = trim((string) ($data['image_url'] ?? ''));
+            $data['image_url'] = $url === '' ? null : $url;
+        }
+
         return $data;
     }
 }
