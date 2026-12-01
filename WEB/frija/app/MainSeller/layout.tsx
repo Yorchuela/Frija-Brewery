@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
+import RoleGuard from "../components/RoleGuard";
 
 // Este layout envuelve todas las páginas dentro de /MainAdmin (la sesión iniciada).
 export default function MainAdminLayout({
@@ -10,7 +11,8 @@ export default function MainAdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    // Solo el rol SALES puede abrir este panel.
+    <RoleGuard roles={["SALES"]}>
       {/* FONDO GLOBAL */}
       <div
         aria-hidden
@@ -156,6 +158,6 @@ export default function MainAdminLayout({
       <main className="min-h-screen pl-0 pt-16 lg:pl-20 lg:pt-0">
         {children}
       </main>
-    </>
+    </RoleGuard>
   );
 }
