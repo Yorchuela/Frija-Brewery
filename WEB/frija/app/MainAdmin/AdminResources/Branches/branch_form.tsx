@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
-const LISTA = "/Inicio/AdminResources/Branches";
+const LISTA = "/MainAdmin/AdminResources/Branches";
 
 const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "ACTIVE", etiqueta: "Activa" },
