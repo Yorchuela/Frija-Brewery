@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import AdminCharts from "../components/operations/AdminCharts";
 import { clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
 import BloqueActividad, { Actividad } from "./actividad_bloque";
@@ -34,6 +35,7 @@ interface ImportacionAPI {
 }
 
 interface InventarioAPI {
+  branch_id?: number;
   stock: number;
   minimum_stock: number;
 }
@@ -151,6 +153,12 @@ export default function Home() {
     personal: null,
     importaciones: null,
   });
+
+  const [datosGraficas, setDatosGraficas] = useState<{
+    inventario: InventarioAPI[] | null;
+    sucursales: SucursalAPI[] | null;
+    importaciones: ImportacionAPI[] | null;
+  } | null>(null);
 
   const [verTodas, setVerTodas] = useState(false);
 
@@ -285,6 +293,12 @@ export default function Home() {
                   detalle: s.city,
                 }))
         );
+
+        setDatosGraficas({
+          inventario,
+          sucursales: ramas,
+          importaciones
+        });
 
         setContadores({
           stockBajo:
@@ -541,6 +555,18 @@ export default function Home() {
             </div>
           </div>
         </div>
+        {datosGraficas === null ? (
+          <p role="status" className="mt-8 text-sm text-gray-400">
+            Cargando panorama general...
+          </p>
+        ) : (
+          <AdminCharts
+            inventario={datosGraficas.inventario}
+            sucursales={datosGraficas.sucursales}
+            importaciones={datosGraficas.importaciones}
+          />
+        )}
+
       </main>
     </div>
   );

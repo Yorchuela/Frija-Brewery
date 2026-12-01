@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import InventoryCharts from "./InventoryCharts";
 import { apiGet, SesionExpirada } from "@/lib/api";
 import { getToken, decodeToken, clearSession } from "@/lib/auth";
 import type {
@@ -244,6 +245,7 @@ export default function DashboardStats() {
           {error}
         </p>
       ) : (
+        <>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {indicadores.map((i, indice) => {
             const estilos = [
@@ -321,6 +323,12 @@ export default function DashboardStats() {
             );
           })}
         </div>
+
+        <InventoryCharts
+          productos={productos}
+          inventario={inventario}
+        />
+        </>
       )}
     </section>
   );
