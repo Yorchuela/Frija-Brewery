@@ -15,6 +15,10 @@ import {
 import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 
+// GET /products ahora también devuelve la URL de la imagen guardada en la base.
+// Cuando agregues `image_url` a ProductoAPI en "@/lib/api", puedes quitar esto.
+type ProductoConImagen = ProductoAPI & { image_url?: string | null };
+
 // Producto listo para mostrar. GET /products devuelve otros nombres
 // (product_id, sale_price, brand_id, category_id...): se traducen al cargar,
 // y la marca y la categoría ya van con su nombre en vez del id.
@@ -27,10 +31,12 @@ interface Producto {
   presentation: string;
   contentMl: number;
   alcohol: string;
+  // URL de la imagen que viene de la base de datos (puede no tener).
+  imagenUrl: string | null;
 }
 
-// La imagen vive en public/<nombre_producto>.png
-const imagenDe = (producto: Producto) =>
+// Respaldo: la imagen local vive en public/<nombre_producto>.png
+const imagenLocal = (producto: Producto) =>
   `/${encodeURIComponent(producto.name)}.png`;
 
 const formatoMoneda = (valor: number | string) =>
@@ -43,9 +49,14 @@ function ImagenProducto({
   producto: Producto;
   className?: string;
 }) {
-  const [fallo, setFallo] = useState(false);
+  // Cuántas fuentes han fallado: primero la URL de la base, luego la local.
+  const [fallos, setFallos] = useState(0);
 
-  if (fallo) {
+  const fuentes = [producto.imagenUrl, imagenLocal(producto)].filter(
+    (f): f is string => Boolean(f)
+  );
+
+  if (fallos >= fuentes.length) {
     return (
       <div
         className={`flex items-center justify-center text-xs text-gray-500 ${className ?? ""}`}
@@ -58,9 +69,10 @@ function ImagenProducto({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={imagenDe(producto)}
+      key={fuentes[fallos]}
+      src={fuentes[fallos]}
       alt={producto.name}
-      onError={() => setFallo(true)}
+      onError={() => setFallos((f) => f + 1)}
       className={`object-contain ${className ?? ""}`}
     />
   );
@@ -95,7 +107,7 @@ export default function CatalogoClientePage() {
 
     // Productos más marcas y categorías para mostrar nombres en vez de ids.
     Promise.all([
-      apiGet<ProductoAPI[]>("/products", token, signal),
+      apiGet<ProductoConImagen[]>("/products", token, signal),
       apiGet<MarcaAPI[]>("/brands", token, signal),
       apiGet<CategoriaAPI[]>("/categories", token, signal),
     ])
@@ -118,6 +130,7 @@ export default function CatalogoClientePage() {
               presentation: p.presentation,
               contentMl: p.content_ml,
               alcohol: p.alcohol_content,
+              imagenUrl: p.image_url?.trim() || null,
             }))
         );
       })
