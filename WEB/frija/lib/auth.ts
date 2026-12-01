@@ -21,7 +21,7 @@ export function rutaPorRol(rol?: string | null): string | null {
 /** Rol del usuario según el token actual, o null si no hay sesión. */
 export function getRole(): string | null {
   const token = getToken();
-  return token ? decodeToken(token)?.role ?? null : null;
+  return token ? decodeToken(token)?.role?.toUpperCase() ?? null : null;
 }
 
 export interface TokenPayload {

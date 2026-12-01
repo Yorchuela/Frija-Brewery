@@ -1,28 +1,34 @@
-"use client";
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { getRole } from "@/lib/auth";
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
 
-// Guarda de interfaz: solo deja ver las pantallas de MainAdmin a un ADMIN.
-// La seguridad real la aplica la API (403 según el rol).
-const ROL_PERMITIDO = "ADMIN";
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
-export default function AdminLayout({
+export const metadata: Metadata = {
+  title: "FRIJA",
+  description: "Distribution",
+};
+
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [autorizado, setAutorizado] = useState(false);
-
-  useEffect(() => {
-    if (getRole()?.toUpperCase() === ROL_PERMITIDO) {
-      setAutorizado(true);
-    } else {
-      router.replace("/");
-    }
-  }, [router]);
-
-  return autorizado ? <>{children}</> : null;
+  return (
+    <html lang="es" className="h-full antialiased" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-[#202521] text-white">
+        <main className="flex-1 flex flex-col">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
 }
