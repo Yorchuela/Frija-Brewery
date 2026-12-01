@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Apicore\Schemas;
 
+use ValueError;
+
 final class SupplierSchema
 {
     public const STATUSES = [
@@ -17,7 +19,7 @@ final class SupplierSchema
             $data,
             'company_name',
             100,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -42,11 +44,19 @@ final class SupplierSchema
             partial: $partial,
         );
 
+        if (
+            isset($data['email'])
+            && $data['email'] !== ''
+            && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)
+        ) {
+            throw new ValueError('email must be a valid email address');
+        }
+
         BaseSchema::validateString(
             $data,
             'country',
             50,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 

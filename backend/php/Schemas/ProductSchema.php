@@ -22,7 +22,7 @@ final class ProductSchema
             $data,
             'name',
             100,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -30,7 +30,7 @@ final class ProductSchema
             $data,
             'brand_id',
             minimum: 1,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -38,7 +38,7 @@ final class ProductSchema
             $data,
             'category_id',
             minimum: 1,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -46,7 +46,7 @@ final class ProductSchema
             $data,
             'presentation',
             30,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -54,7 +54,8 @@ final class ProductSchema
             $data,
             'content_ml',
             minimum: 1,
-            required: !$partial,
+            maximum: 65535, // SMALLINT UNSIGNED
+            required: true,
             partial: $partial,
         );
 
@@ -63,7 +64,7 @@ final class ProductSchema
             'alcohol_content',
             minimum: 0,
             maximum: 99.99,
-            required: !$partial,
+            required: true,
             partial: $partial,
         );
 
@@ -71,7 +72,8 @@ final class ProductSchema
             $data,
             'sale_price',
             minimum: 0,
-            required: !$partial,
+            maximum: 99999999.99, // DECIMAL(10,2)
+            required: true,
             partial: $partial,
         );
 

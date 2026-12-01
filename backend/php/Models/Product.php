@@ -47,6 +47,30 @@ final class Product extends BaseModel
         return $row;
     }
 
+    // Foreign keys of products: column => [table, id column]
+    private const REFERENCES = [
+        'brand_id' => ['brands', 'brand_id'],
+        'category_id' => ['categories', 'category_id'],
+    ];
+
+    /**
+     * Whether the brand or category a product points to exists.
+     *
+     * $column is 'brand_id' or 'category_id'; table names come from the
+     * fixed REFERENCES list, never from the request.
+     */
+    public function referenceExists(string $column, int $id): bool
+    {
+        [$table, $idColumn] = self::REFERENCES[$column];
+
+        $statement = $this->pdo->prepare(
+            "SELECT 1 FROM $table WHERE $idColumn = ?"
+        );
+        $statement->execute([$id]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     /**
      * Perform a logical deletion instead of physically deleting the product.
      */
