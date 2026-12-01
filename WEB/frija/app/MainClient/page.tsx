@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import SessionHeader from "../components/SessionHeader";
+import LogoutButton from "../components/LogoutButton";
 
 // Ajusta estos campos a lo que devuelve tu endpoint GET /products.
 interface Producto {
@@ -120,7 +122,36 @@ export default function CatalogoClientePage() {
 
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
-      <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
+      {/* BARRA SUPERIOR */}
+      <header className="fixed left-0 top-0 z-40 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 px-4 py-3 shadow-xl backdrop-blur-xl">
+        {/* NAVEGACIÓN */}
+        <nav className="flex items-center gap-2 sm:gap-4">
+          <Link
+            href="/MainClient"
+            title="Inicio"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-xl text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            ⌂
+          </Link>
+        </nav>
+
+        {/* INFORMACIÓN DE SESIÓN + CERRAR SESIÓN */}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0 max-w-[40vw] truncate text-xs text-gray-300">
+            <Suspense fallback={<span className="text-gray-500">Cargando...</span>}>
+              <SessionHeader />
+            </Suspense>
+          </div>
+
+          <span aria-hidden className="h-4 w-px bg-white/20" />
+
+          <div className="whitespace-nowrap text-xs text-red-400/80">
+            <LogoutButton />
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 p-8 pt-24 max-w-7xl mx-auto w-full">
         {/* TÍTULO Y RUTA DE ACCESO */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight">Catálogo de Productos</h1>
