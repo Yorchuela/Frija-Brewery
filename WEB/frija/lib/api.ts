@@ -93,3 +93,16 @@ export interface VentaProductoAPI {
   units_sold: number;
   revenue: string;
 }
+
+// Inventario por sucursal (GET /inventory): una fila por producto en cada sucursal.
+export interface InventarioAPI {
+  inventory_id: number;
+  branch_id: number;
+  product_id: number;
+  stock: number;
+  minimum_stock: number;
+  last_update: string;
+}
+
+/** Un producto en una sucursal tiene stock bajo con menos de estas unidades. */
+export const UMBRAL_STOCK_BAJO = 100;
