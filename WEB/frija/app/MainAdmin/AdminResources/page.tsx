@@ -13,32 +13,32 @@ const recursosPrincipales: TarjetaRecurso[] = [
     id: "usuarios",
     titulo: "Usuarios",
     icono: "👤",
-    href: "/Inicio/AdminResources/Users",
+    href: "/MainAdmin/AdminResources/Users",
     destacada: true,
   },
   {
     id: "proveedores",
     titulo: "Proveedores",
     icono: "🚚",
-    href: "/Inicio/AdminResources/Suppliers",
+    href: "/MainAdmin/AdminResources/Suppliers",
   },
   {
     id: "sucursales",
     titulo: "Sucursales",
     icono: "🏪",
-    href: "/Inicio/AdminResources/Branches",
+    href: "/MainAdmin/AdminResources/Branches",
   },
   {
     id: "marcas-categorias",
     titulo: "Marcas y Categorias",
     icono: "🗂️",
-    href: "/Inicio/AdminResources/BrandCategory",
+    href: "/MainAdmin/AdminResources/BrandCategory",
   },
   {
     id: "productos",
     titulo: "Productos",
     icono: "📦",
-    href: "/Inicio/AdminResources/Products",
+    href: "/MainAdmin/AdminResources/Products",
   },
 ];
 
@@ -47,7 +47,7 @@ const reportesRecursos: TarjetaRecurso[] = [
     id: "reporte-ventas",
     titulo: "Ventas",
     icono: "📉",
-    href: "/Inicio/AdminResources/Reports/OverallSales",
+    href: "/MainAdmin/AdminResources/Reports/OverallSales",
   },
   {
     id: "reporte-productos",
@@ -74,7 +74,7 @@ export default function AdministracionRecursosPage() {
             Administración de Recursos
           </h1>
           <p className="text-sm italic text-gray-400 mt-1">
-            <Link href="/Inicio" className="hover:text-[#d9a441] transition-colors">
+            <Link href="/MainAdmin" className="hover:text-[#d9a441] transition-colors">
               Inicio
             </Link>{" "}
             &gt; Administración

@@ -93,14 +93,14 @@ export default function TablaSucursales() {
             <h1 className="text-3xl font-bold tracking-tight">Sucursales</h1>
             <p className="text-sm italic text-gray-400 mt-1">
               <Link
-                href="/Inicio"
+                href="/MainAdmin"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Inicio
               </Link>{" "}
               &gt;{" "}
               <Link
-                href="/Inicio/AdminResources"
+                href="/MainAdmin/AdminResources"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Administración
@@ -120,7 +120,7 @@ export default function TablaSucursales() {
             />
 
             <Link
-              href="/Inicio/AdminResources/Branches/New"
+              href="/MainAdmin/AdminResources/Branches/New"
               className="bg-[#39423b] hover:bg-[#d9a441] text-gray-200 hover:text-[#120f0d] border border-gray-700 hover:border-[#d9a441] text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
             >
               + Agregar Sucursal
@@ -173,7 +173,7 @@ export default function TablaSucursales() {
                       key={s.id}
                       {...s}
                       onEditar={(id) =>
-                        router.push(`/Inicio/AdminResources/Branches/${id}`)
+                        router.push(`/MainAdmin/AdminResources/Branches/${id}`)
                       }
                     />
                   ))

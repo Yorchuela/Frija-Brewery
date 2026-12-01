@@ -13,7 +13,7 @@ import {
   SesionExpirada,
 } from "@/lib/api";
 
-const LISTA = "/Inicio/AdminResources/Products";
+const LISTA = "/MainAdmin/AdminResources/Products";
 
 const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "ACTIVE", etiqueta: "Activo" },

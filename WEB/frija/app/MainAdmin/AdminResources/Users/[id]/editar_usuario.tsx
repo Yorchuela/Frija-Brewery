@@ -200,7 +200,7 @@ export default function EditarUsuario() {
         throw new Error(traducirError(resultado.error));
       }
 
-      router.push("/Inicio/AdminResources/Users");
+      router.push("/MainAdmin/AdminResources/Users");
     } catch (err) {
       setFeedback({
         tipo: "error",
@@ -225,7 +225,7 @@ export default function EditarUsuario() {
 
         <p className="text-sm italic text-gray-500">
           <Link
-            href="/Inicio/AdminResources/Users"
+            href="/MainAdmin/AdminResources/Users"
             className="hover:text-[#b8862a] transition-colors"
           >
             Usuarios
@@ -243,7 +243,7 @@ export default function EditarUsuario() {
               {errorCarga || "No se pudo cargar el usuario."}
             </p>
             <Link
-              href="/Inicio/AdminResources/Users"
+              href="/MainAdmin/AdminResources/Users"
               className="text-sm text-gray-300 hover:text-[#d9a441] transition-colors"
             >
               &larr; Volver a Usuarios
@@ -407,7 +407,7 @@ export default function EditarUsuario() {
                 <div className="flex items-center gap-6">
                   <button
                     type="button"
-                    onClick={() => router.push("/Inicio/AdminResources/Users")}
+                    onClick={() => router.push("/MainAdmin/AdminResources/Users")}
                     className="text-sm font-medium text-gray-200 hover:text-white transition-colors cursor-pointer"
                   >
                     Cancelar

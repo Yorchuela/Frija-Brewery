@@ -46,14 +46,14 @@ export default async function VentasTotalesPage() {
         <h1 className="text-3xl font-bold tracking-tight">Ventas Totales</h1>
         <p className="text-sm italic text-gray-400 mt-1">
           <Link
-            href="/Inicio"
+            href="/MainAdmin"
             className="hover:text-[#d9a441] transition-colors"
           >
             Inicio
           </Link>{" "}
           &gt;{" "}
           <Link
-            href="/Inicio/Admin_resources"
+            href="/MainAdmin/Admin_resources"
             className="hover:text-[#d9a441] transition-colors"
           >
             Administración

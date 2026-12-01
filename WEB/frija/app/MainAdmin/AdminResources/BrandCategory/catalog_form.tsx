@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
-const LISTA = "/Inicio/AdminResources/BrandCategory";
+const LISTA = "/MainAdmin/AdminResources/BrandCategory";
 
 // Lo único que cambia entre marcas y categorías: la ruta de la API,
 // el segundo campo y los textos.

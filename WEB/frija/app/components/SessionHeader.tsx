@@ -16,7 +16,7 @@ interface SessionUser {
   role: string;
 }
 
-// Muestra quién inició sesión y protege las páginas de /Inicio:
+// Muestra quién inició sesión y protege las páginas de /MainAdmin:
 // sin token válido, regresa al login.
 export default function SessionHeader() {
   const router = useRouter();

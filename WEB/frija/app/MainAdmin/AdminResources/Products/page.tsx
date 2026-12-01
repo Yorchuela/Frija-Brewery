@@ -93,14 +93,14 @@ export default function TablaProductos() {
             <h1 className="text-3xl font-bold tracking-tight">Productos</h1>
             <p className="text-sm italic text-gray-400 mt-1">
               <Link
-                href="/Inicio"
+                href="/MainAdmin"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Inicio
               </Link>{" "}
               &gt;{" "}
               <Link
-                href="/Inicio/AdminResources"
+                href="/MainAdmin/AdminResources"
                 className="hover:text-[#d9a441] transition-colors"
               >
                 Administración
@@ -119,7 +119,7 @@ export default function TablaProductos() {
             />
 
             <Link
-              href="/Inicio/AdminResources/Products/New"
+              href="/MainAdmin/AdminResources/Products/New"
               className="bg-[#39423b] hover:bg-[#d9a441] text-gray-200 hover:text-[#120f0d] border border-gray-700 hover:border-[#d9a441] text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
             >
               + Agregar Producto
@@ -174,7 +174,7 @@ export default function TablaProductos() {
                       key={p.id}
                       {...p}
                       onModificar={(id) =>
-                        router.push(`/Inicio/AdminResources/Products/${id}`)
+                        router.push(`/MainAdmin/AdminResources/Products/${id}`)
                       }
                     />
                   ))
