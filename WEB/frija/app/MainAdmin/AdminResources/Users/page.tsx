@@ -1,17 +1,17 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import UsuarioBloque, { Usuario } from "./users_list";
+import { clearSession, getToken } from "@/lib/auth";
+import { apiGet, esCancelacion, SesionExpirada } from "@/lib/api";
+import UsuarioBloque, { ROLES, Usuario } from "./users_list";
 
-// Dirección de tu API PHP
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const BASE = "/MainAdmin/AdminResources/Users";
 
-// Estructura que devuelve el backend PHP
+// Estructura que devuelve GET /users
 interface UsuarioAPI {
-  user_id: number | string;
+  user_id: number;
   first_name: string;
   paternal_last_name: string;
   maternal_last_name?: string | null;
@@ -20,125 +20,158 @@ interface UsuarioAPI {
   status: string;
 }
 
-// Estructura de la respuesta HTTP
-interface RespuestaAPI {
-  status?: string;
-  data?: UsuarioAPI[];
-  error?: string;
+interface SeccionProps {
+  titulo: string;
+  plural: string;
+  lista: Usuario[];
+  filtrada: Usuario[];
+  busqueda: string;
+  soloActivos: boolean;
+  cargando: boolean;
+  onModificar: (id: number) => void;
+}
+
+/** Un panel con el mismo diseño que Marcas y Categorías. */
+function Seccion({
+  titulo,
+  plural,
+  lista,
+  filtrada,
+  busqueda,
+  soloActivos,
+  cargando,
+  onModificar,
+}: SeccionProps) {
+  return (
+    <section
+      aria-label={titulo}
+      className="bg-[#2a302b] rounded-xl border border-gray-800 overflow-hidden"
+    >
+      <div className="bg-[#39423b] px-6 py-3 border-b border-gray-700 flex items-center justify-between">
+        <h2 className="text-sm font-medium text-gray-200">{titulo}</h2>
+        {!cargando && (
+          <span className="text-xs text-gray-400">
+            {filtrada.length === lista.length
+              ? `${lista.length} ${plural}`
+              : `${filtrada.length} de ${lista.length}`}
+          </span>
+        )}
+      </div>
+
+      <div>
+        {cargando ? (
+          <p className="py-8 px-6 text-center text-sm text-gray-400">
+            Cargando {plural}...
+          </p>
+        ) : lista.length === 0 ? (
+          <p className="py-8 px-6 text-center text-sm text-gray-400">
+            No hay {plural} registrados en la base de datos.
+          </p>
+        ) : filtrada.length === 0 ? (
+          <p className="py-8 px-6 text-center text-sm text-gray-400">
+            {busqueda
+              ? `No se encontraron ${plural} con "${busqueda}"${soloActivos ? " entre los activos" : ""}.`
+              : `No hay ${plural} activos.`}
+          </p>
+        ) : (
+          filtrada.map((u) => (
+            <UsuarioBloque key={u.id} {...u} onModificar={onModificar} />
+          ))
+        )}
+      </div>
+    </section>
+  );
 }
 
 export default function TablaUsuarios() {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
+  // ?activos=1 (enlace de "Personal Activo" en el inicio) abre con el filtro marcado.
+  // RoleGuard solo dibuja esta página en el navegador, así que window existe aquí.
+  const [soloActivos, setSoloActivos] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("activos") === "1"
+  );
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
   // Obtener usuarios desde el backend
   useEffect(() => {
-    const cargarUsuarios = async () => {
-      try {
-        setCargando(true);
-        setError("");
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
 
-        if (!API_URL) {
-          throw new Error(
-            "No se ha configurado NEXT_PUBLIC_API_URL."
-          );
-        }
+    const controller = new AbortController();
 
-        // IMPORTANTE:
-        // Cambia "token" por la clave que realmente utiliza
-        // tu sistema de autenticación para guardar el JWT.
-        const token = sessionStorage.getItem("token");
-
-        if (!token) {
-          throw new Error(
-            "No se encontró el token de sesión. Inicia sesión nuevamente."
-          );
-        }
-
-        const respuesta = await fetch(`${API_URL}/users`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-        });
-
-        const resultado: RespuestaAPI = await respuesta.json();
-
-        if (!respuesta.ok) {
-          throw new Error(
-            resultado.error || "No se pudieron obtener los usuarios."
-          );
-        }
-
-        if (!Array.isArray(resultado.data)) {
-          throw new Error(
-            "La respuesta de la API no contiene una lista de usuarios válida."
-          );
-        }
-
-        // Adaptar los datos del backend al formato del frontend
-        const usuariosAdaptados: Usuario[] = resultado.data.map(
-          (user) => ({
-            id: user.user_id,
-            nombre: [
-              user.first_name,
-              user.paternal_last_name,
-              user.maternal_last_name,
-            ]
-              .filter(Boolean)
-              .join(" "),
-            rol: user.role,
-            activo: user.status === "ACTIVE",
-          })
+    apiGet<UsuarioAPI[]>("/users", token, controller.signal)
+      .then((lista) => {
+        setUsuarios(
+          lista
+            .map((u) => ({
+              id: Number(u.user_id),
+              nombre: [u.first_name, u.paternal_last_name, u.maternal_last_name]
+                .filter(Boolean)
+                .join(" "),
+              email: u.email ?? "",
+              rol: u.role,
+              estado: u.status,
+            }))
+            .sort((a, b) => a.id - b.id)
         );
-
-        setUsuarios(usuariosAdaptados);
-      } catch (err) {
+      })
+      .catch((err) => {
+        if (esCancelacion(err)) return;
+        if (err instanceof SesionExpirada) {
+          clearSession();
+          router.replace("/");
+          return;
+        }
         setError(
-          err instanceof Error
-            ? err.message
-            : "Ocurrió un error al cargar los usuarios."
+          err instanceof Error ? err.message : "Ocurrió un error al cargar los usuarios."
         );
-      } finally {
-        setCargando(false);
-      }
-    };
+      })
+      .finally(() => setCargando(false));
 
-    cargarUsuarios();
-  }, []);
+    return () => controller.abort();
+  }, [router]);
 
-  // Filtrar usuarios por nombre o rol
-  const usuariosFiltrados = usuarios.filter(
-    (usuario) =>
-      (usuario.nombre ?? "")
-        .toLowerCase()
-        .includes(busqueda.toLowerCase()) ||
-      (usuario.rol ?? "")
-        .toLowerCase()
-        .includes(busqueda.toLowerCase())
-  );
+  // Personal (todo rol que no sea cliente) y clientes
+  const personal = useMemo(() => usuarios.filter((u) => u.rol !== "CUSTOMER"), [usuarios]);
+  const clientes = useMemo(() => usuarios.filter((u) => u.rol === "CUSTOMER"), [usuarios]);
+
+  /**
+   * Un número (o "#3") busca el usuario con ese user_id; cualquier otro texto
+   * busca en nombre, correo y rol en español.
+   */
+  const coincide = (u: Usuario) => {
+    if (soloActivos && u.estado !== "ACTIVE") return false;
+
+    const texto = busqueda.trim().toLowerCase();
+    if (!texto) return true;
+
+    const numero = texto.replace(/^#/, "");
+    if (/^\d+$/.test(numero)) return u.id === Number(numero);
+
+    return [u.nombre, u.email, ROLES[u.rol] ?? u.rol].some((t) =>
+      t.toLowerCase().includes(texto)
+    );
+  };
+
+  const irAModificar = (id: number) => router.push(`${BASE}/${id}`);
 
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
-
         {/* ENCABEZADO */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Usuarios
-            </h1>
-
+            <h1 className="text-3xl font-bold tracking-tight">Usuarios</h1>
             <p className="text-sm italic text-gray-400 mt-1">
-              <Link
-                href="/MainAdmin"
-                className="hover:text-[#d9a441] transition-colors"
-              >
+              <Link href="/MainAdmin" className="hover:text-[#d9a441] transition-colors">
                 Inicio
               </Link>{" "}
               &gt;{" "}
@@ -152,18 +185,29 @@ export default function TablaUsuarios() {
             </p>
           </div>
 
-          {/* BUSCADOR Y BOTÓN */}
+          {/* BUSCADOR, FILTRO Y BOTÓN */}
           <div className="flex flex-wrap items-center gap-3">
             <input
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar usuario"
+              placeholder="Buscar por nombre, correo, rol o número"
+              aria-label="Buscar usuario por nombre, correo, rol o número de usuario"
               className="w-64 sm:w-80 bg-[#5b645c]/70 text-white placeholder:text-gray-300 placeholder:italic text-sm px-4 py-2 rounded-md border border-gray-700 focus:outline-none focus:border-[#d9a441] transition-colors"
             />
 
+            <label className="inline-flex items-center gap-2 text-sm text-gray-200 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={soloActivos}
+                onChange={(e) => setSoloActivos(e.target.checked)}
+                className="w-4 h-4 accent-[#d9a441] cursor-pointer"
+              />
+              Solo activos
+            </label>
+
             <Link
-              href="/MainAdmin/AdminResources/Users/New"
+              href={`${BASE}/New`}
               className="bg-[#39423b] hover:bg-[#d9a441] text-gray-200 hover:text-[#120f0d] border border-gray-700 hover:border-[#d9a441] text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
             >
               + Agregar Usuario
@@ -171,93 +215,36 @@ export default function TablaUsuarios() {
           </div>
         </div>
 
-        {/* TABLA DE USUARIOS */}
-        <div className="bg-[#2a302b] rounded-xl border border-gray-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+        {error && (
+          <p role="alert" className="mb-6 text-sm text-red-400">
+            {error}
+          </p>
+        )}
 
-              <thead>
-                <tr className="bg-[#39423b] border-b border-gray-700 text-xs font-medium text-gray-300">
-                  <th className="py-3 px-6 w-5/12">
-                    Nombre
-                  </th>
+        {/* DOS COLUMNAS: PERSONAL Y CLIENTES */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <Seccion
+            titulo="Administradores y Vendedores"
+            plural="usuarios"
+            lista={personal}
+            filtrada={personal.filter(coincide)}
+            busqueda={busqueda.trim()}
+            soloActivos={soloActivos}
+            cargando={cargando}
+            onModificar={irAModificar}
+          />
 
-                  <th className="py-3 px-6 w-4/12">
-                    Rol
-                  </th>
-
-                  <th className="py-3 px-6 w-3/12">
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {/* CARGANDO */}
-                {cargando ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="py-10 px-6 text-center text-sm text-gray-400"
-                    >
-                      Cargando usuarios...
-                    </td>
-                  </tr>
-
-                /* ERROR */
-                ) : error ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="py-10 px-6 text-center text-sm text-red-400"
-                    >
-                      {error}
-                    </td>
-                  </tr>
-
-                /* SIN USUARIOS */
-                ) : usuarios.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="py-10 px-6 text-center text-sm text-gray-400"
-                    >
-                      No hay usuarios registrados en la base de datos.
-                    </td>
-                  </tr>
-
-                /* SIN COINCIDENCIAS */
-                ) : usuariosFiltrados.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="py-10 px-6 text-center text-sm text-gray-400"
-                    >
-                      No se encontraron usuarios con &ldquo;{busqueda}&rdquo;.
-                    </td>
-                  </tr>
-
-                /* MOSTRAR USUARIOS */
-                ) : (
-                  usuariosFiltrados.map((user) => (
-                    <UsuarioBloque
-                      key={user.id}
-                      id={user.id}
-                      nombre={user.nombre}
-                      rol={user.rol}
-                      activo={user.activo}
-                      onModificar={(id) => {
-                        router.push(`/MainAdmin/AdminResources/Users/${id}`);
-                      }}
-                    />
-                  ))
-                )}
-              </tbody>
-
-            </table>
-          </div>
+          <Seccion
+            titulo="Clientes"
+            plural="clientes"
+            lista={clientes}
+            filtrada={clientes.filter(coincide)}
+            busqueda={busqueda.trim()}
+            soloActivos={soloActivos}
+            cargando={cargando}
+            onModificar={irAModificar}
+          />
         </div>
-
       </main>
     </div>
   );

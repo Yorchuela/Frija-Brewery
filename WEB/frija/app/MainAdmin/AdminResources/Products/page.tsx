@@ -53,6 +53,7 @@ export default function TablaProductos() {
             contenidoMl: p.content_ml,
             alcohol: p.alcohol_content,
             precio: p.sale_price,
+            imagen: p.image_url || null,
             estado: p.status,
           }))
         );

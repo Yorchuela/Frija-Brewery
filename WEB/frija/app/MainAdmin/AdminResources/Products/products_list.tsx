@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 export type Producto = {
   id: number | string;
   nombre: string;
@@ -9,9 +11,36 @@ export type Producto = {
   contenidoMl: number;
   alcohol: string;
   precio: string;
+  // URL externa de la imagen, o null
+  imagen?: string | null;
   // ACTIVE, INACTIVE o DISCONTINUED
   estado: string;
 };
+
+/** Miniatura del producto; sin imagen (o si no carga) muestra un recuadro vacío. */
+function Miniatura({ url, nombre }: { url?: string | null; nombre: string }) {
+  const [rota, setRota] = useState(false);
+
+  return (
+    <div className="w-10 h-10 shrink-0 rounded-lg bg-[#202521] border border-gray-700 flex items-center justify-center overflow-hidden">
+      {url && !rota ? (
+        // Imagen de cualquier dominio: <img> en vez de next/image
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt={nombre}
+          loading="lazy"
+          onError={() => setRota(true)}
+          className="w-full h-full object-contain"
+        />
+      ) : (
+        <span className="text-base" aria-hidden>
+          🍺
+        </span>
+      )}
+    </div>
+  );
+}
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   INACTIVE: "Inactivo",
@@ -36,6 +65,7 @@ export default function ProductoBloque({
   contenidoMl,
   alcohol,
   precio,
+  imagen,
   estado,
   onModificar,
 }: ProductoBloqueProps) {
@@ -52,13 +82,16 @@ export default function ProductoBloque({
     >
       {/* COLUMNA: Producto + Estado */}
       <td className="py-3.5 px-6">
-        <div className="flex flex-col">
-          <span className="text-sm font-medium text-gray-100">{nombre}</span>
-          {!activo && (
-            <span className="text-xs font-semibold text-red-500">
-              {ETIQUETA_ESTADO[estado] ?? estado}
-            </span>
-          )}
+        <div className="flex items-center gap-3">
+          <Miniatura url={imagen} nombre={nombre} />
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-gray-100">{nombre}</span>
+            {!activo && (
+              <span className="text-xs font-semibold text-red-500">
+                {ETIQUETA_ESTADO[estado] ?? estado}
+              </span>
+            )}
+          </div>
         </div>
       </td>
 

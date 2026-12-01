@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import ReporteVentas from "../../reporte_ventas";
+import ReporteConHistorial from "../../reporte_con_historial";
 
 export default function ReporteSucursal() {
   const { id } = useParams<{ id: string }>();
@@ -12,5 +12,5 @@ export default function ReporteSucursal() {
   }
 
   // key: al cambiar de sucursal el reporte vuelve a la semana actual
-  return <ReporteVentas key={branchId} branchId={branchId} />;
+  return <ReporteConHistorial key={branchId} branchId={branchId} />;
 }

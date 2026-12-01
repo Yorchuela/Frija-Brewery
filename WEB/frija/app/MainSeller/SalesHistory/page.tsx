@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import HistorialVentas from "./sales_history";
+import HistorialVentas from "@/app/components/HistorialVentas";
 
 // Esta pantalla depende de la sesión del navegador (token en sessionStorage),
 // así que no se valida como navegación instantánea.

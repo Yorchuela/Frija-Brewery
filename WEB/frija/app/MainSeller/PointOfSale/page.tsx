@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { API_URL, authHeaders, clearSession, decodeToken, getToken } from "@/lib/auth";
 import {
   apiGet,
   ClienteAPI,
   esCancelacion,
+  InventarioAPI,
   ProductoAPI,
   SesionExpirada,
 } from "@/lib/api";
@@ -17,7 +18,12 @@ interface Producto {
   nombre: string;
   unidad: string;
   centavos: number; // precio de venta en centavos (sin errores de float)
+  imagen: string | null; // URL externa, o null para el icono de cerveza
+  existencias: number | null; // stock en la sucursal del vendedor; null = desconocido
 }
+
+/** Sin existencias en la sucursal del vendedor (si no se pudo saber, no se marca). */
+const estaAgotado = (p: Producto) => p.existencias !== null && p.existencias <= 0;
 
 interface ItemCarrito {
   producto: Producto;
@@ -133,6 +139,38 @@ function mensajeVenta(error: string): string {
 }
 
 /* ICONOS */
+/**
+ * Imagen del producto (URL externa). Sin imagen, o si el enlace no carga,
+ * muestra el icono de cerveza con las mismas medidas.
+ */
+function ImagenProducto({
+  url,
+  nombre,
+  className = "",
+}: {
+  url: string | null;
+  nombre: string;
+  className?: string;
+}) {
+  const [rota, setRota] = useState(false);
+
+  if (!url || rota) {
+    return <IconoCerveza className={className} />;
+  }
+
+  return (
+    // Imagen de cualquier dominio: <img> en vez de next/image
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt={nombre}
+      loading="lazy"
+      onError={() => setRota(true)}
+      className={`${className} object-contain`}
+    />
+  );
+}
+
 function IconoCerveza({ className = "" }: { className?: string }) {
   return (
     <svg
@@ -236,9 +274,32 @@ export default function NuevaVentaPage() {
     }
 
     const controller = new AbortController();
+    const { signal } = controller;
 
-    apiGet<ProductoAPI[]>("/products", token, controller.signal)
-      .then((lista) => {
+    // Existencias de la sucursal del vendedor: su cuenta (GET /users/{id}) dice
+    // cuál es, y GET /inventory/branch/{id} trae el stock de cada producto.
+    // Si algo falla, null = no se sabe (no se marca nada como agotado).
+    const usuarioId = decodeToken(token)?.sub;
+    const existenciasSucursal: Promise<Map<number, number> | null> = usuarioId
+      ? apiGet<{ branch_id: number | null }>(`/users/${usuarioId}`, token, signal)
+          .then((usuario) =>
+            usuario.branch_id
+              ? apiGet<InventarioAPI[]>(`/inventory/branch/${usuario.branch_id}`, token, signal)
+              : null
+          )
+          .then((filas) =>
+            filas === null
+              ? null
+              : new Map(filas.map((f) => [Number(f.product_id), Number(f.stock)]))
+          )
+          .catch((err) => {
+            if (err instanceof SesionExpirada || esCancelacion(err)) throw err;
+            return null;
+          })
+      : Promise.resolve(null);
+
+    Promise.all([apiGet<ProductoAPI[]>("/products", token, signal), existenciasSucursal])
+      .then(([lista, stock]) => {
         setProductos(
           lista
             .filter((p) => p.status === "ACTIVE")
@@ -248,6 +309,9 @@ export default function NuevaVentaPage() {
               unidad: `${p.presentation} · ${p.content_ml} ml`,
               // DECIMAL llega como string ("35.00") para no perder precisión
               centavos: aCentavos(p.sale_price),
+              imagen: p.image_url || null,
+              // Sin fila de inventario en la sucursal = 0 (nunca lo ha tenido)
+              existencias: stock === null ? null : (stock.get(p.product_id) ?? 0),
             }))
         );
       })
@@ -413,18 +477,31 @@ export default function NuevaVentaPage() {
               const enCarrito = carrito.some(
                 (i) => i.producto.id === producto.id
               );
+              const agotado = estaAgotado(producto);
               return (
                 <button
                   key={producto.id}
                   type="button"
                   onClick={() => agregarProducto(producto)}
-                  className={`group h-36 rounded-sm p-3 flex flex-col items-center justify-between text-center transition-colors ${
-                    enCarrito
-                      ? "bg-[#f7ebcf]"
-                      : "bg-[#d9d9d2] hover:bg-[#f7ebcf]"
+                  // Agotado en la sucursal: la API rechazaría la venta
+                  disabled={agotado}
+                  aria-label={agotado ? `${producto.nombre} (agotado)` : undefined}
+                  className={`group relative h-36 rounded-sm p-3 flex flex-col items-center justify-between text-center transition-colors ${
+                    agotado
+                      ? "bg-[#d9d9d2] opacity-60 cursor-not-allowed"
+                      : enCarrito
+                        ? "bg-[#f7ebcf]"
+                        : "bg-[#d9d9d2] hover:bg-[#f7ebcf]"
                   }`}
                 >
-                  <IconoCerveza
+                  {agotado && (
+                    <span className="absolute top-2 left-2 rounded-sm bg-red-700 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                      Agotado
+                    </span>
+                  )}
+                  <ImagenProducto
+                    url={producto.imagen}
+                    nombre={producto.nombre}
                     className={`w-16 h-16 transition-colors ${
                       enCarrito
                         ? "text-[#f0a830]"
@@ -474,7 +551,11 @@ export default function NuevaVentaPage() {
                     className="grid grid-cols-[1fr_90px_70px_24px] gap-2 items-center bg-[#c9c9c1] rounded-md px-2 py-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <IconoCerveza className="w-8 h-8 shrink-0" />
+                      <ImagenProducto
+                        url={producto.imagen}
+                        nombre={producto.nombre}
+                        className="w-8 h-8 shrink-0"
+                      />
                       <div className="leading-tight min-w-0">
                         <p className="text-[11px] italic font-medium truncate">
                           {producto.nombre}

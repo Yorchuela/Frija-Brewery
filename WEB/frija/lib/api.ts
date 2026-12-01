@@ -58,6 +58,8 @@ export interface ProductoAPI {
   content_ml: number;
   alcohol_content: string;
   sale_price: string;
+  // URL externa de la imagen; null (o ausente si la columna aún no existe) = sin imagen
+  image_url?: string | null;
   status: string;
 }
 

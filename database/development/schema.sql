@@ -99,6 +99,7 @@ CREATE TABLE products (
     content_ml SMALLINT UNSIGNED NOT NULL,
     alcohol_content DECIMAL(4,2) NOT NULL,
     sale_price DECIMAL(10,2) NOT NULL,
+    image_url VARCHAR(500) NULL,
     status ENUM(
         'ACTIVE',
         'INACTIVE',
@@ -240,6 +241,9 @@ CREATE TABLE sales (
         'PAID',
         'CANCELLED'
     ) NOT NULL DEFAULT 'PENDING',
+    cancellation_reason VARCHAR(255) NULL,
+    cancelled_at DATETIME NULL,
+    cancelled_by INT UNSIGNED NULL,
 
     CONSTRAINT fk_sale_branch
         FOREIGN KEY (branch_id)
@@ -251,6 +255,10 @@ CREATE TABLE sales (
 
     CONSTRAINT fk_sale_customer
         FOREIGN KEY (customer_id)
+        REFERENCES users(user_id),
+
+    CONSTRAINT fk_sale_cancelled_by
+        FOREIGN KEY (cancelled_by)
         REFERENCES users(user_id),
 
     INDEX idx_sale_branch (branch_id),

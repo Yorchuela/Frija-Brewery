@@ -47,7 +47,14 @@ interface Resultado {
  * Ventas de una semana (lunes a domingo): barras por día y unidades por
  * producto. Sin `branchId`, de todas las sucursales.
  */
-export default function ReporteVentas({ branchId }: { branchId?: number }) {
+export default function ReporteVentas({
+  branchId,
+  version = 0,
+}: {
+  branchId?: number;
+  // Al cambiar (p. ej. tras cancelar una venta) se vuelven a pedir los datos
+  version?: number;
+}) {
   const router = useRouter();
   const [lunes, setLunes] = useState(() => lunesDe(new Date()));
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -55,7 +62,7 @@ export default function ReporteVentas({ branchId }: { branchId?: number }) {
   const desde = aISO(lunes);
   const domingo = sumarDias(lunes, 6);
   const hasta = aISO(domingo);
-  const clave = `${branchId ?? "todas"}|${desde}`;
+  const clave = `${branchId ?? "todas"}|${desde}|${version}`;
   const esSemanaActual = desde === aISO(lunesDe(new Date()));
 
   useEffect(() => {

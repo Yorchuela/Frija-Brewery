@@ -317,15 +317,11 @@ export default function Home() {
                     Number(i.stock) <= Number(i.minimum_stock)
                 ).length,
 
-          // Personal = cuentas activas que no son clientes
+          // Todas las cuentas activas: personal (administradores, vendedores...) y clientes
           personal:
             usuarios === null
               ? null
-              : usuarios.filter(
-                  (u) =>
-                    u.status === "ACTIVE" &&
-                    u.role !== "CUSTOMER"
-                ).length,
+              : usuarios.filter((u) => u.status === "ACTIVE").length,
 
           importaciones:
             importaciones === null
@@ -509,7 +505,7 @@ export default function Home() {
 
                 {/* Botón Personal Activo */}
                 <Link
-                  href="/MainAdmin/AdminResources/Users"
+                  href="/MainAdmin/AdminResources/Users?activos=1"
                   className={`${accionClase} border-l-green-300`}
                 >
                   <Image
@@ -521,7 +517,7 @@ export default function Home() {
                   />
 
                   <span className={textoClase}>
-                    Personal Activo
+                    Usuarios Activos 
                   </span>
 
                   <span className={`${contadorClase} text-green-300`}>
@@ -543,7 +539,7 @@ export default function Home() {
                   />
 
                   <span className={textoClase}>
-                    Importaciones Pendientes
+                    Reporte de Importaciones 
                   </span>
 
                   <span className={`${contadorClase} text-blue-400`}>

@@ -33,6 +33,7 @@ interface Formulario {
   content_ml: string;
   alcohol_content: string;
   sale_price: string;
+  image_url: string;
   status: string;
 }
 
@@ -44,6 +45,7 @@ const VACIO: Formulario = {
   content_ml: "",
   alcohol_content: "",
   sale_price: "",
+  image_url: "",
   status: "ACTIVE",
 };
 
@@ -64,6 +66,9 @@ const MENSAJES_API: Record<string, string> = {
   "alcohol_content must be 99.99 or less":
     "El contenido de alcohol no puede pasar de 99.99%.",
   "content_ml must be 65535 or less": "El contenido no puede pasar de 65,535 ml.",
+  "image_url must be an http or https URL":
+    "La imagen debe ser un enlace que empiece con http:// o https://.",
+  "image_url must be 500 chars max": "El enlace de la imagen admite máximo 500 caracteres.",
 };
 
 const estiloInput =
@@ -89,6 +94,10 @@ export default function FormularioProducto({ id }: Props) {
   const [errorCarga, setErrorCarga] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  // Imagen guardada al abrir el formulario, para mandarla solo si cambió
+  const [imagenOriginal, setImagenOriginal] = useState("");
+  // Última URL que el navegador no pudo cargar (para avisar en la vista previa)
+  const [imagenRota, setImagenRota] = useState<string | null>(null);
 
   // Cargar marcas, categorías y, al editar, el producto.
   useEffect(() => {
@@ -134,10 +143,12 @@ export default function FormularioProducto({ id }: Props) {
                 content_ml: String(producto.content_ml),
                 alcohol_content: producto.alcohol_content,
                 sale_price: producto.sale_price,
+                image_url: producto.image_url ?? "",
                 status: producto.status,
               }
             : VACIO
         );
+        setImagenOriginal(producto?.image_url ?? "");
       })
       .catch((err) => {
         if (esCancelacion(err)) return;
@@ -191,6 +202,10 @@ export default function FormularioProducto({ id }: Props) {
       alcohol_content: alcohol,
       sale_price: precio,
       status: form.status,
+      // Solo si cambió: "" la quita (la API guarda NULL)
+      ...(form.image_url.trim() !== imagenOriginal
+        ? { image_url: form.image_url.trim() }
+        : {}),
     };
 
     setEnviando(true);
@@ -459,6 +474,54 @@ export default function FormularioProducto({ id }: Props) {
                       </select>
                     </div>
                   )}
+                </div>
+              </section>
+
+              <div className="border-t border-white/10" />
+
+              {/* IMAGEN (URL EXTERNA) */}
+              <section>
+                <h2 className={estiloSeccion}>Imagen</h2>
+
+                <div className="flex flex-col sm:flex-row gap-5 items-start">
+                  <div className="flex-1 w-full">
+                    <label htmlFor="image_url" className={estiloLabel}>
+                      Enlace de la imagen
+                    </label>
+                    <input
+                      id="image_url"
+                      type="url"
+                      maxLength={500}
+                      value={form.image_url}
+                      onChange={(e) => cambiar("image_url", e.target.value)}
+                      placeholder="https://ejemplo.com/imagen.png"
+                      className={estiloInput}
+                    />
+                    <p className="text-xs text-gray-400 mt-2">
+                      Opcional. Pega el enlace directo a una imagen (termina en .png,
+                      .jpg o .webp). Déjalo vacío para quitarla.
+                    </p>
+                  </div>
+
+                  {/* Vista previa */}
+                  <div className="w-28 h-28 shrink-0 rounded-xl bg-[#414944] border border-white/10 flex items-center justify-center overflow-hidden">
+                    {!form.image_url.trim() ? (
+                      <span className="text-xs text-gray-400 text-center px-2">Sin imagen</span>
+                    ) : imagenRota === form.image_url.trim() ? (
+                      <span className="text-xs text-red-300 text-center px-2">
+                        No se pudo cargar
+                      </span>
+                    ) : (
+                      // Imagen de cualquier dominio: <img> en vez de next/image
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={form.image_url.trim()}
+                        alt="Vista previa del producto"
+                        className="w-full h-full object-contain"
+                        onError={() => setImagenRota(form.image_url.trim())}
+                      />
+                    )}
+                  </div>
                 </div>
               </section>
 

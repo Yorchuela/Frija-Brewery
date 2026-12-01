@@ -306,6 +306,94 @@ final class Import extends BaseModel
 
 
     /**
+     * Imports for the report, newest first, with supplier, products and totals.
+     *
+     * $from and $to are 'YYYY-MM-DD' (both inclusive) or null. Totals are
+     * computed in SQL from import_details, so they always match the lines;
+     * money is returned as strings to keep DECIMAL precision.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listImports(?string $from, ?string $to, ?int $page = null, ?int $size = null): array
+    {
+        $sql =
+            'SELECT i.import_id, i.document_number, i.import_date, i.status,
+                    i.supplier_id, s.company_name AS supplier_name, s.country,
+                    COALESCE(SUM(d.quantity), 0) AS total_units,
+                    COALESCE(SUM(d.quantity * d.unit_cost), 0) AS total_cost
+             FROM imports i
+             JOIN suppliers s ON s.supplier_id = i.supplier_id
+             LEFT JOIN import_details d ON d.import_id = i.import_id';
+
+        $where = [];
+        $params = [];
+        if ($from !== null) {
+            $where[] = 'i.import_date >= ?';
+            $params[] = $from;
+        }
+        if ($to !== null) {
+            $where[] = 'i.import_date <= ?';
+            $params[] = $to;
+        }
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+
+        $sql .= ' GROUP BY i.import_id ORDER BY i.import_date DESC, i.import_id DESC';
+
+        if ($page !== null && $size !== null) {
+            $sql .= ' LIMIT ' . $size . ' OFFSET ' . (($page - 1) * $size);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        $imports = $statement->fetchAll();
+
+        if ($imports === []) {
+            return [];
+        }
+
+        // Lines of every listed import in one query, grouped by import_id
+        $ids = array_column($imports, 'import_id');
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $lines = $this->pdo->prepare(
+            "SELECT d.import_id, d.product_id, p.name AS product_name,
+                    d.quantity, d.unit_cost
+             FROM import_details d
+             JOIN products p ON p.product_id = d.product_id
+             WHERE d.import_id IN ($placeholders)
+             ORDER BY d.import_detail_id"
+        );
+        $lines->execute($ids);
+
+        $items = [];
+        foreach ($lines->fetchAll() as $line) {
+            $items[$line['import_id']][] = [
+                'product_id' => $line['product_id'],
+                'product_name' => $line['product_name'],
+                'quantity' => $line['quantity'],
+                'unit_cost' => (string) $line['unit_cost'],
+            ];
+        }
+
+        return array_map(
+            static fn (array $import): array => [
+                'import_id' => $import['import_id'],
+                'document_number' => $import['document_number'],
+                'import_date' => $import['import_date'],
+                'status' => $import['status'],
+                'supplier_id' => $import['supplier_id'],
+                'supplier_name' => $import['supplier_name'],
+                'country' => $import['country'],
+                'total_units' => (int) $import['total_units'],
+                'total_cost' => number_format((float) $import['total_cost'], 2, '.', ''),
+                'items' => $items[$import['import_id']] ?? [],
+            ],
+            $imports,
+        );
+    }
+
+    /**
      * Return one import with its detail lines.
      */
     public function getById(int|string $recordId): ?array

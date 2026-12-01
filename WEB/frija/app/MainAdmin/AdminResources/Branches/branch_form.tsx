@@ -7,6 +7,9 @@ import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
 const LISTA = "/MainAdmin/AdminResources/Branches";
 
+// Si la API no contesta en este tiempo, se avisa en vez de esperar para siempre.
+const TIEMPO_LIMITE_MS = 15000;
+
 const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "ACTIVE", etiqueta: "Activa" },
   { valor: "INACTIVE", etiqueta: "Inactiva" },
@@ -146,6 +149,8 @@ export default function FormularioSucursal({ id }: Props) {
           method: editando ? "PATCH" : "POST",
           headers: authHeaders(token),
           body: JSON.stringify(datos),
+          // Sin límite, si la API se atora el botón se queda en "Guardando..."
+          signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
         }
       );
 
@@ -169,7 +174,13 @@ export default function FormularioSucursal({ id }: Props) {
       router.push(LISTA);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudieron guardar los cambios."
+        err instanceof DOMException && err.name === "TimeoutError"
+          ? "El servidor no respondió a tiempo y los cambios no se guardaron. Revisa que la API esté encendida e inténtalo de nuevo."
+          : err instanceof TypeError
+            ? "No hay conexión con el servidor; los cambios no se guardaron."
+            : err instanceof Error
+              ? err.message
+              : "No se pudieron guardar los cambios."
       );
       setEnviando(false);
     }
