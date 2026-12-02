@@ -1,163 +1,26 @@
+
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { API_URL } from "@/lib/auth";
 
-type Paso = "correo" | "codigo" | "nueva" | "listo";
-
-interface ApiResponse {
-  status?: string;
-  data?: { reset_token?: string };
-  error?: string;
-}
-
-function mensajeDeError(status: number, error?: string): string {
-  if (status === 400) return error || "Datos inválidos.";
-  if (status === 401) return error || "El código es incorrecto o ya expiró.";
-  if (status === 429) return "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
-  if (status === 503) return "El servicio no está disponible por el momento.";
-  if (status >= 500) return "Error interno de la API. Revisa la consola del servidor.";
-  return error || "Ocurrió un error. Inténtalo de nuevo.";
-}
-
-async function llamarApi(ruta: string, body: object): Promise<ApiResponse> {
-  if (!API_URL) {
-    throw new Error("No está configurada NEXT_PUBLIC_API_URL en .env.local.");
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}${ruta}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error(
-      `No se pudo conectar con la API en ${API_URL}. Revisa que el servidor esté corriendo.`
-    );
-  }
-
-  const result: ApiResponse = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(mensajeDeError(response.status, result.error));
-  }
-
-  return result;
-}
-
-const inputClass =
-  "bg-[#fcfbf9] text-gray-800 text-sm rounded-full px-4 py-3 outline-none focus:ring-2 focus:ring-[#d9a441]";
-
-const buttonClass =
-  "mt-3 border border-white/15 bg-black text-white enabled:hover:border-[#d9a441] enabled:hover:bg-[#d9a441] enabled:hover:text-neutral-900 disabled:opacity-50 font-medium py-3 rounded-full transition-all shadow-md text-sm cursor-pointer disabled:cursor-not-allowed";
+const contactos = [
+  {
+    cargo: "Administrador",
+    telefono: "+52 55 0000 0001",
+    correo: "admin@frija.example.com",
+  },
+  {
+    cargo: "Gerente",
+    telefono: "+52 55 0000 0002",
+    correo: "gerente@frija.example.com",
+  },
+];
 
 export default function RecuperarPassword() {
-  const router = useRouter();
-
-  const [paso, setPaso] = useState<Paso>("correo");
-  const [email, setEmail] = useState("");
-  const [codigo, setCodigo] = useState("");
-  const [resetToken, setResetToken] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmar, setConfirmar] = useState("");
-  const [message, setMessage] = useState("");
-  const [info, setInfo] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const ejecutar = async (accion: () => Promise<void>) => {
-    setMessage("");
-    setInfo("");
-    setLoading(true);
-    try {
-      await accion();
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Ocurrió un error. Inténtalo de nuevo."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const enviarCodigo = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    ejecutar(async () => {
-      await llamarApi("/auth/forgot-password", { Email: email.trim() });
-      setCodigo("");
-      setPaso("codigo");
-    });
-  };
-
-  const reenviarCodigo = () => {
-    ejecutar(async () => {
-      await llamarApi("/auth/forgot-password", { Email: email.trim() });
-      setInfo("Te enviamos un nuevo código.");
-    });
-  };
-
-  const verificarCodigo = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    ejecutar(async () => {
-      const result = await llamarApi("/auth/verify-code", {
-        Email: email.trim(),
-        Code: codigo.trim(),
-      });
-      if (!result.data?.reset_token) {
-        throw new Error("No fue posible verificar el código.");
-      }
-      setResetToken(result.data.reset_token);
-      setPaso("nueva");
-    });
-  };
-
-  const guardarPassword = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (password.length < 8) {
-      setMessage("La contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
-    if (password !== confirmar) {
-      setMessage("Las contraseñas no coinciden.");
-      return;
-    }
-
-    ejecutar(async () => {
-      await llamarApi("/auth/reset-password", {
-        Email: email.trim(),
-        ResetToken: resetToken,
-        NewPassword: password,
-      });
-      setPaso("listo");
-    });
-  };
-
-  const titulos: Record<Paso, { titulo: string; texto: string }> = {
-    correo: {
-      titulo: "Recuperar contraseña",
-      texto: "Escribe tu correo y te enviaremos un código de verificación.",
-    },
-    codigo: {
-      titulo: "Revisa tu correo",
-      texto: `Enviamos un código a ${email.trim()}. Escríbelo para continuar.`,
-    },
-    nueva: {
-      titulo: "Nueva contraseña",
-      texto: "Elige una contraseña nueva para tu cuenta.",
-    },
-    listo: {
-      titulo: "¡Listo!",
-      texto: "Tu contraseña se actualizó correctamente.",
-    },
-  };
-
   return (
     <div className="relative isolate -mt-24 flex min-h-screen flex-1 flex-col items-center justify-center overflow-hidden px-4 pb-8 pt-24">
 
+      {/* FONDO */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[url('/Images/bg_login.jpg')] bg-cover bg-center"
@@ -168,10 +31,17 @@ export default function RecuperarPassword() {
         className="pointer-events-none absolute inset-0 -z-10 bg-black/40"
       />
 
+      {/* ANIMACIÓN */}
       <style>{`
         @keyframes login-card-in {
-          from { opacity: 0; transform: translateY(12px); }
-          to { opacity: 1; transform: translateY(0); }
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
         .login-card-in {
@@ -179,14 +49,18 @@ export default function RecuperarPassword() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .login-card-in { animation: none; }
+          .login-card-in {
+            animation: none;
+          }
         }
       `}</style>
 
+      {/* TARJETA */}
       <div className="login-card-in w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.07] px-8 py-10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] backdrop-blur-xl sm:px-10">
 
         <div className="flex flex-col items-center">
 
+          {/* LOGO */}
           <div className="mb-8 flex flex-col items-center">
             <img
               src="/Images/login_logo.png"
@@ -195,165 +69,111 @@ export default function RecuperarPassword() {
             />
           </div>
 
+          {/* TÍTULO */}
           <div className="mb-6 text-center">
             <h1 className="text-lg font-semibold text-white">
-              {titulos[paso].titulo}
+              Recuperar contraseña
             </h1>
-            <p className="mt-1.5 text-xs text-gray-300">
-              {titulos[paso].texto}
+
+            <p className="mt-2 text-xs leading-relaxed text-gray-300">
+              Para recuperar el acceso a tu cuenta, es necesario que
+              te comuniques con el administrador de tu sistema.
             </p>
           </div>
 
-          {paso === "correo" && (
-            <form className="w-full flex flex-col gap-5" onSubmit={enviarCodigo}>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="email" className="text-xs text-gray-300 font-medium">
-                  Correo electrónico
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@frija.com"
-                  required
-                  className={inputClass}
-                />
-              </div>
-
-              {message && (
-                <p className="text-sm text-red-400 text-center">{message}</p>
-              )}
-
-              <button type="submit" disabled={loading} className={buttonClass}>
-                {loading ? "Enviando..." : "Enviar código"}
-              </button>
-            </form>
-          )}
-
-          {paso === "codigo" && (
-            <form className="w-full flex flex-col gap-5" onSubmit={verificarCodigo}>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="codigo" className="text-xs text-gray-300 font-medium">
-                  Código de verificación
-                </label>
-                <input
-                  id="codigo"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={codigo}
-                  onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
-                  placeholder="000000"
-                  required
-                  className={`${inputClass} text-center tracking-[0.5em]`}
-                />
-              </div>
-
-              {message && (
-                <p className="text-sm text-red-400 text-center">{message}</p>
-              )}
-              {info && (
-                <p className="text-sm text-emerald-400 text-center">{info}</p>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading || codigo.length < 6}
-                className={buttonClass}
-              >
-                {loading ? "Verificando..." : "Verificar código"}
-              </button>
-
-              <div className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMessage("");
-                    setInfo("");
-                    setPaso("correo");
-                  }}
-                  className="text-gray-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  Cambiar correo
-                </button>
-                <button
-                  type="button"
-                  onClick={reenviarCodigo}
-                  disabled={loading}
-                  className="text-gray-400 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  Reenviar código
-                </button>
-              </div>
-            </form>
-          )}
-
-          {paso === "nueva" && (
-            <form className="w-full flex flex-col gap-5" onSubmit={guardarPassword}>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="password" className="text-xs text-gray-300 font-medium">
-                  Nueva contraseña
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 8 caracteres"
-                  autoComplete="new-password"
-                  required
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="confirmar" className="text-xs text-gray-300 font-medium">
-                  Confirmar contraseña
-                </label>
-                <input
-                  id="confirmar"
-                  type="password"
-                  value={confirmar}
-                  onChange={(e) => setConfirmar(e.target.value)}
-                  placeholder="Repite tu contraseña"
-                  autoComplete="new-password"
-                  required
-                  className={inputClass}
-                />
-              </div>
-
-              {message && (
-                <p className="text-sm text-red-400 text-center">{message}</p>
-              )}
-
-              <button type="submit" disabled={loading} className={buttonClass}>
-                {loading ? "Guardando..." : "Guardar contraseña"}
-              </button>
-            </form>
-          )}
-
-          {paso === "listo" && (
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className={`${buttonClass} w-full`}
+          {/* AVISO */}
+          <div className="mb-6 flex w-full flex-col items-center rounded-xl border border-[#d9a441]/30 bg-[#d9a441]/10 px-5 py-4 text-center">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              className="mb-3 h-9 w-9 text-[#e8bd68]"
+              aria-hidden="true"
             >
-              Ir a iniciar sesión
-            </button>
-          )}
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5" />
+              <path d="M12 8h.01" />
+            </svg>
 
-          {paso !== "listo" && (
-            <div className="mt-10">
-              <Link
-                href="/"
-                className="text-xs text-gray-400 hover:text-white transition-colors"
-              >
-                ← Volver a iniciar sesión
-              </Link>
+            <p className="text-sm font-semibold text-white">
+              ¿Olvidaste tu contraseña?
+            </p>
+
+            <p className="mt-2 text-xs leading-relaxed text-gray-300">
+              Debes acudir con tu administrador o gerente para
+              solicitar el restablecimiento de tu contraseña.
+            </p>
+          </div>
+
+          {/* CONTACTOS */}
+          <div className="w-full">
+            <h2 className="mb-4 text-center text-sm font-semibold text-white">
+              Contactos de soporte
+            </h2>
+
+            <div className="flex flex-col gap-3">
+              {contactos.map((contacto) => (
+                <div
+                  key={contacto.cargo}
+                  className="rounded-xl border border-white/10 bg-black/20 p-4"
+                >
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#e8bd68]">
+                    {contacto.cargo}
+                  </p>
+
+                  {/* TELÉFONO */}
+                  <a
+                    href={`tel:${contacto.telefono.replace(/\s/g, "")}`}
+                    className="mb-2 flex items-center gap-3 text-xs text-gray-200 transition-colors hover:text-[#e8bd68]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.2 18.8a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.08 3.18 2 2 0 0 1 4.07 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.05 8.95a16 16 0 0 0 6 6l1.33-1.27a2 2 0 0 1 2.1-.45c.9.35 1.84.58 2.8.7A2 2 0 0 1 22 16.92Z" />
+                    </svg>
+
+                    {contacto.telefono}
+                  </a>
+
+                  {/* CORREO */}
+                  <a
+                    href={`mailto:${contacto.correo}`}
+                    className="flex items-center gap-3 text-xs text-gray-200 transition-colors hover:text-[#e8bd68]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="m22 7-10 6L2 7" />
+                    </svg>
+
+                    {contacto.correo}
+                  </a>
+                </div>
+              ))}
             </div>
-          )}
+          </div>
+
+          {/* VOLVER */}
+          <div className="mt-8">
+            <Link
+              href="/"
+              className="text-xs text-gray-400 transition-colors hover:text-white"
+            >
+              ← Volver a iniciar sesión
+            </Link>
+          </div>
 
         </div>
       </div>
