@@ -1,5 +1,6 @@
 "use client";
 
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import {
   ProductoAPI,
   SesionExpirada,
 } from "@/lib/api";
+import Image from "next/image";
 
 interface Producto {
   id: number;
@@ -411,7 +413,16 @@ export default function NuevaVentaPage() {
       <main className="max-w-7xl mx-auto w-full p-8">
         {/* TÍTULO Y RUTA DE ACCESO */}
         <div className="mb-6">
-          <h1 className="text-3xl font-bold tracking-tight">Nueva Venta</h1>
+          <h1 className="flex items-center justify-center gap-3 text-3xl font-bold tracking-tight">
+          <Image
+            src="/Images/login_logo.png"
+            alt="Logo Frija Brewery"
+            width={40}
+            height={40}
+            className="object-contain"
+          />
+          Menú
+        </h1>
           <p className="text-xs italic text-gray-600 mt-1 ml-1">
             <Link
               href="/MainSeller"
