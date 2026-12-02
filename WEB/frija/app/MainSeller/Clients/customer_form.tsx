@@ -178,6 +178,9 @@ export default function FormularioCliente({ id }: Props) {
         );
       }
 
+      // Next.js conserva esta pantalla oculta al volver a la lista: sin esto el
+      // botón aparece congelado en "Guardando..." al reabrirla.
+      setEnviando(false);
       router.push(LISTA);
     } catch (err) {
       setError(

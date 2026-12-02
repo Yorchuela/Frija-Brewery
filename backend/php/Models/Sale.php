@@ -18,6 +18,8 @@ use ValueError;
  */
 final class Sale extends BaseModel
 {
+    use MirrorsLocalInventory;
+
     protected const TABLE_NAME = 'sales';
     protected const ID_COLUMN = 'sale_id';
 
@@ -136,6 +138,8 @@ final class Sale extends BaseModel
             if ($updateStock->rowCount() !== 1) {
                 throw new \RuntimeException('Distributed inventory could not be updated');
             }
+
+            $this->mirrorLocalInventory($branchId, (int) $productId);
 
             $insertMovement->execute([$branchId, $productId, 'OUT', $quantity, 'Venta #' . $saleId]);
         }
@@ -453,6 +457,8 @@ final class Sale extends BaseModel
                     throw new \RuntimeException('Distributed inventory could not be updated');
                 }
             }
+
+            $this->mirrorLocalInventory($branchId, $productId);
 
             $insertMovement->execute([$branchId, $productId, 'IN', $quantity, 'Cancelación venta #' . $saleId]);
         }

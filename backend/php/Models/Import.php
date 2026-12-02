@@ -8,6 +8,8 @@ use ValueError;
 
 final class Import extends BaseModel
 {
+    use MirrorsLocalInventory;
+
     protected const TABLE_NAME = 'imports';
     protected const ID_COLUMN = 'import_id';
 
@@ -273,6 +275,8 @@ final class Import extends BaseModel
                         );
                     }
                 }
+
+                $this->mirrorLocalInventory($branchId, $productId);
 
                 $insertMovement->execute([
                     $branchId,

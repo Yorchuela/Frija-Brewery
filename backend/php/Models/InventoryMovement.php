@@ -8,6 +8,8 @@ use ValueError;
 
 final class InventoryMovement extends BaseModel
 {
+    use MirrorsLocalInventory;
+
     protected const TABLE_NAME = 'inventory_movements';
     protected const ID_COLUMN = 'movement_id';
 
@@ -143,6 +145,9 @@ final class InventoryMovement extends BaseModel
                     );
                 }
             }
+
+            // Keep the local copy of the inventory up to date.
+            $this->mirrorLocalInventory($branchId, $productId);
 
             // Register movement history locally.
             $insertMovement = $this->pdo->prepare(

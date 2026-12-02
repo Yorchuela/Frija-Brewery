@@ -239,6 +239,9 @@ export default function EditarUsuario() {
         throw new Error(traducirError(resultado.error));
       }
 
+      // Next.js conserva esta pantalla oculta al volver a la lista: si el
+      // botón se queda en "Guardando...", aparece congelado al reabrirla.
+      setEnviando(false);
       router.push(LISTA);
     } catch (err) {
       setFeedback({

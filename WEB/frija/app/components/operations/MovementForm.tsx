@@ -400,10 +400,6 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
             </span>
           </label>
 
-          <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-sm text-yellow-200">
-            Modo de validación. Los movimientos revisados no modifican la base de datos.
-          </div>
-
           {mensaje && (
             <p role="status" className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-green-300">
               {mensaje}
@@ -510,11 +506,6 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
                 {motivo.trim()}
               </p>
             </div>
-
-            <p className="rounded-lg bg-yellow-500/10 p-3 text-sm text-yellow-200">
-              Esta confirmación únicamente valida el formulario.
-              No registra movimientos ni modifica existencias.
-            </p>
 
             <div className="flex flex-wrap justify-end gap-3">
               <button

@@ -130,11 +130,9 @@ export default function AgregarUsuarioPage() {
         return;
       }
 
-      setFeedback({
-        tipo: "exito",
-        texto: respuesta.mensaje,
-      });
-
+      // Next.js conserva esta pantalla oculta al volver a la lista: se deja
+      // limpia para que al abrirla otra vez no muestre el aviso anterior.
+      setFeedback(null);
       setForm(VACIO);
 
       router.push(LISTA);
