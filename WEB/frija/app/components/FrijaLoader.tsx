@@ -1,3 +1,4 @@
+
 import styles from "./FrijaLoader.module.css";
 
 interface FrijaLoaderProps {
@@ -23,10 +24,9 @@ export default function FrijaLoader({
       }
     >
       <div className={styles.contenido}>
-        <div className={styles.emblema} aria-hidden="true">
-          <div className={styles.anilloBase} />
-          <div className={styles.anillo} />
 
+        <div className={styles.emblema}>
+          <div className={styles.anillo} />
           <img
             src="/Images/login_logo.png"
             alt=""
@@ -50,9 +50,6 @@ export default function FrijaLoader({
           <div className={styles.progreso} />
         </div>
 
-        <p className={styles.pie}>
-          Sistema de gestión y distribución
-        </p>
       </div>
     </div>
   );

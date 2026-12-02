@@ -1,4 +1,4 @@
-// Página "Sobre nosotros". No necesita "use client": no usa hooks ni estado.
+"use client";// Página "Sobre nosotros". No necesita "use client": no usa hooks ni estado.
 
 const CONTACTO = [
   {

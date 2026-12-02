@@ -1,9 +1,9 @@
+
 .pantallaCompleta,
 .modulo {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1rem;
   color: #f3f4f6;
   font-family: inherit;
 }
@@ -12,25 +12,16 @@
   position: fixed;
   inset: 0;
   z-index: 9000;
-  overflow-y: auto;
-  background: radial-gradient(
-    ellipse at center,
-    #303a33 0%,
-    #202521 45%,
-    #101411 100%
-  );
+  padding: 1.5rem;
+  background: #171d19;
 }
 
 .modulo {
-  min-height: 340px;
+  min-height: 260px;
   width: 100%;
-  border: 1px solid rgba(217, 164, 65, 0.15);
+  padding: 2rem 1rem;
   border-radius: 1rem;
-  background: radial-gradient(
-    ellipse at center,
-    #303a33,
-    #202521
-  );
+  background: #202721;
 }
 
 .contenido {
@@ -38,95 +29,84 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 440px;
+  max-width: 300px;
   text-align: center;
-  animation: entrada 350ms ease-out both;
+  animation: entrada 400ms ease-out both;
 }
+
+/* LOGO */
 
 .emblema {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 150px;
-  height: 150px;
-  margin-bottom: 1.5rem;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 1.2rem;
 }
 
-.anilloBase,
 .anillo {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  border: 3px solid transparent;
-}
-
-.anilloBase {
-  border-color: rgba(217, 164, 65, 0.15);
-}
-
-.anillo {
+  border: 2px solid rgba(217, 164, 65, 0.18);
   border-top-color: #d9a441;
-  border-right-color: #d9a441;
-  animation: girar 1.8s linear infinite;
+  border-radius: 50%;
+  animation: girar 1.2s linear infinite;
 }
 
 .logo {
-  width: 112px;
-  height: auto;
-  max-height: 105px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
-  filter: drop-shadow(0 0 12px rgba(217, 164, 65, 0.15));
 }
+
+/* IDENTIDAD */
 
 .marca {
   color: #d9a441;
-  font-size: clamp(1rem, 4vw, 1.4rem);
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  margin-bottom: 1rem;
+  letter-spacing: 0.22em;
+  margin: 0 0 1.5rem;
 }
 
+/* MENSAJES */
+
 .titulo {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  color: #f3f4f6;
+  margin: 0 0 0.4rem;
 }
 
 .mensaje {
-  font-size: 0.85rem;
-  color: #b4bdb6;
-  line-height: 1.6;
+  font-size: 0.8rem;
+  color: #9da79f;
+  line-height: 1.5;
+  margin: 0;
 }
 
+/* INDICADOR DE CARGA */
+
 .barra {
-  width: 220px;
-  max-width: 85%;
-  height: 4px;
+  width: 150px;
+  height: 3px;
   border-radius: 10px;
-  background: #414944;
+  background: #353e37;
   overflow: hidden;
   margin-top: 1.5rem;
 }
 
 .progreso {
+  width: 40%;
   height: 100%;
-  width: 35%;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    #b7852f,
-    #f0cc7a,
-    #d9a441
-  );
-  animation: progreso 1.8s ease-in-out infinite;
+  background: #d9a441;
+  animation: progreso 1.5s ease-in-out infinite;
 }
 
-.pie {
-  margin-top: 1.5rem;
-  color: #a1aaa3;
-  font-size: 0.72rem;
-}
+/* ANIMACIONES */
 
 @keyframes girar {
   to {
@@ -136,23 +116,27 @@
 
 @keyframes progreso {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-110%);
   }
+
   100% {
-    transform: translateX(290%);
+    transform: translateX(260%);
   }
 }
 
 @keyframes entrada {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+
+/* ACCESIBILIDAD */
 
 @media (prefers-reduced-motion: reduce) {
   .contenido,
@@ -162,21 +146,12 @@
   }
 
   .progreso {
-    transform: translateX(90%);
+    transform: translateX(150%);
   }
 }
 
 @media (max-width: 480px) {
-  .emblema {
-    width: 125px;
-    height: 125px;
-  }
-
-  .logo {
-    width: 92px;
-  }
-
-  .modulo {
-    min-height: 300px;
+  .contenido {
+    max-width: 260px;
   }
 }
