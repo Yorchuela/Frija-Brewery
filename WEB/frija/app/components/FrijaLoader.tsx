@@ -1,5 +1,5 @@
 
-import styles from "./FrijaLoader.module.css";
+import "./FrijaLoader.css";
 
 interface FrijaLoaderProps {
   titulo?: string;
@@ -19,35 +19,35 @@ export default function FrijaLoader({
       aria-busy="true"
       className={
         pantallaCompleta
-          ? styles.pantallaCompleta
-          : styles.modulo
+          ? "frija-loader-pantalla"
+          : "frija-loader-modulo"
       }
     >
-      <div className={styles.contenido}>
+      <div className="frija-loader-contenido">
 
-        <div className={styles.emblema}>
-          <div className={styles.anillo} />
+        <div className="frija-loader-emblema">
+          <div className="frija-loader-anillo" />
           <img
             src="/Images/login_logo.png"
             alt=""
-            className={styles.logo}
+            className="frija-loader-logo"
           />
         </div>
 
-        <p className={styles.marca}>
+        <p className="frija-loader-marca">
           FRIJA BREWERY
         </p>
 
-        <p className={styles.titulo}>
+        <p className="frija-loader-titulo">
           {titulo}
         </p>
 
-        <p className={styles.mensaje}>
+        <p className="frija-loader-mensaje">
           {mensaje}
         </p>
 
-        <div className={styles.barra} aria-hidden="true">
-          <div className={styles.progreso} />
+        <div className="frija-loader-barra" aria-hidden="true">
+          <div className="frija-loader-progreso" />
         </div>
 
       </div>
