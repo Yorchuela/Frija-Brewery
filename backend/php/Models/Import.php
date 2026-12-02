@@ -272,7 +272,7 @@ final class Import extends BaseModel
                     $productId,
                     'IN',
                     $quantity,
-                    'Import #' . $recordId . ' received',
+                    'Importación #' . $recordId . ' recibida',
                 ]);
             }
 

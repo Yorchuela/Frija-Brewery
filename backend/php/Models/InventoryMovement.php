@@ -180,7 +180,7 @@ final class InventoryMovement extends BaseModel
             $params[] = $branchId;
         }
 
-        $sql .= ' ORDER BY movement_id';
+        $sql .= ' ORDER BY movement_id DESC';
 
         if ($page !== null && $size !== null) {
             $sql .= ' LIMIT ' . $size . ' OFFSET ' . (($page - 1) * $size);

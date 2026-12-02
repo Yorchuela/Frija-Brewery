@@ -297,25 +297,25 @@ INSERT INTO inventory_movements
 )
 VALUES
 (1, 1, 1, 'IN', 100, '2026-11-01 08:00:00',
- 'Initial stock entry'),
+ 'Inventario inicial'),
 
 (2, 1, 3, 'IN', 150, '2026-11-01 08:30:00',
- 'Initial stock entry'),
+ 'Inventario inicial'),
 
 (3, 1, 1, 'OUT', 20, '2026-11-02 10:00:00',
- 'Product sale'),
+ 'Venta de producto'),
 
 (4, 2, 3, 'IN', 120, '2026-11-02 09:00:00',
- 'Supplier delivery'),
+ 'Entrega de proveedor'),
 
 (5, 2, 4, 'OUT', 15, '2026-11-02 14:00:00',
- 'Product sale'),
+ 'Venta de producto'),
 
 (6, 3, 5, 'IN', 80, '2026-11-03 08:00:00',
- 'Supplier delivery'),
+ 'Entrega de proveedor'),
 
 (7, 3, 6, 'ADJUSTMENT', 5, '2026-11-03 15:00:00',
- 'Inventory correction'),
+ 'Corrección de inventario'),
 
 (8, 4, 1, 'IN', 60, '2026-11-03 09:00:00',
- 'Stock replenishment');
+ 'Reabastecimiento de inventario');
