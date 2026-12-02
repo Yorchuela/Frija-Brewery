@@ -4,14 +4,12 @@ import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 import NavTabs from "./NavTabs";
 
-// Este layout envuelve todas las páginas dentro de /MainClient.
 export default function MainClientLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    // Solo el rol CUSTOMER puede abrir este panel.
     <RoleGuard roles={["CUSTOMER"]}>
       <div className="min-h-screen bg-[#171a18] text-white">
         {/* BARRA SUPERIOR */}
