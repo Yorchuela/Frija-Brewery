@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import EditarSucursal from "./editar_sucursal";
 
+export const instant = false;
+
 export default function EditarSucursalPage() {
   return (
     <Suspense

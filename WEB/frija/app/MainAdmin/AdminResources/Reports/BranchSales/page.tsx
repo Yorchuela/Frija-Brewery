@@ -1,3 +1,5 @@
+export const instant = false;
+
 export default function VentasPorSucursalPage() {
   return (
     <div className="w-full">

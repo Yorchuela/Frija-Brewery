@@ -2,6 +2,8 @@ import Image from "next/image";
 import DashboardStats from "@/app/components/operations/DashboardStats";
 import Link from "next/link";
 
+export const instant = false;
+
 export default function Page() {
   return (
     <section>

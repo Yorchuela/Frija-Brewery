@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import EditarProveedor from "./editar_proveedor";
 
+export const instant = false;
+
 export default function EditarProveedorPage() {
   return (
     <Suspense

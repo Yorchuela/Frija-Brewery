@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import EditarProducto from "./editar_producto";
 
+export const instant = false;
+
 export default function EditarProductoPage() {
   return (
     <Suspense

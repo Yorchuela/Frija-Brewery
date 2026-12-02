@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 
+export const instant = false;
+
 interface TarjetaRecurso {
   id: string;
   titulo: string;

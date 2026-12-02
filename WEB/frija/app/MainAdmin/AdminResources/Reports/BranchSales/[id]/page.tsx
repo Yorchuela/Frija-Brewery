@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import ReporteSucursal from "./reporte_sucursal";
 
+export const instant = false;
+
 export default function VentasSucursalPage() {
   return (
     <Suspense

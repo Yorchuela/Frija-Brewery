@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import EditarUsuario from "./editar_usuario";
 
+export const instant = false;
+
 export default function EditarUsuarioPage() {
   return (
     <Suspense
