@@ -25,20 +25,27 @@ export default function SobreNosotrosPage() {
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
       <main className="flex-1 p-8 pt-24 max-w-5xl mx-auto w-full">
-        {/* ENCABEZADO */}
-        <section className="text-center mb-14">
-          <p className="text-xs font-semibold text-[#d9a441] uppercase tracking-widest mb-3">
-            Sobre nosotros
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight max-w-3xl mx-auto">
-            Detrás de Frija, hay un equipo comprometido con la innovación.
-          </h1>
-          <p className="text-gray-300 mt-5 max-w-3xl mx-auto leading-relaxed">
-            Somos un equipo de desarrollo apasionado por la tecnología y la
-            creación de soluciones digitales que faciliten el trabajo de las
-            empresas.
-          </p>
-        </section>
+       {/* ENCABEZADO */}
+<section className="text-center mb-14">
+  {/* eslint-disable-next-line @next/next/no-img-element */}
+  <img
+    src="/Images/logo_gral.png"
+    alt="Logotipo de Frija"
+    className="mx-auto mb-6 h-28 w-auto object-contain sm:h-36"
+  />
+
+  <p className="text-xs font-semibold text-[#d9a441] uppercase tracking-widest mb-3">
+    Sobre nosotros
+  </p>
+  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight max-w-3xl mx-auto">
+    Detrás de Frija, hay un equipo comprometido con la innovación.
+  </h1>
+  <p className="text-gray-300 mt-5 max-w-3xl mx-auto leading-relaxed">
+    Somos un equipo de desarrollo apasionado por la tecnología y la
+    creación de soluciones digitales que faciliten el trabajo de las
+    empresas.
+  </p>
+</section>
 
         {/* HISTORIA */}
         <section className="bg-[#2a302b] border border-gray-800 rounded-2xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row gap-5 items-start">
