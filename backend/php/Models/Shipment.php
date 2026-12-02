@@ -95,10 +95,16 @@ final class Shipment extends BaseModel
     /** Branch of an active seller, or null when they have none. */
     public function sellerBranch(int $userId): ?int
     {
+        return $this->staffBranch($userId, 'SALES');
+    }
+
+    /** Branch of an active user with that role, or null when they have none. */
+    public function staffBranch(int $userId, string $role): ?int
+    {
         $statement = $this->pdo->prepare(
             'SELECT branch_id FROM users WHERE user_id = ? AND role = ? AND status = ?'
         );
-        $statement->execute([$userId, 'SALES', 'ACTIVE']);
+        $statement->execute([$userId, $role, 'ACTIVE']);
         $branchId = $statement->fetchColumn();
 
         return $branchId === false || $branchId === null ? null : (int) $branchId;

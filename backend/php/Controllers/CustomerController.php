@@ -25,6 +25,8 @@ final class CustomerController extends BaseController
     protected const SCHEMA = CustomerSchema::class;
 
     private const STAFF_ROLES = ['SALES', 'ADMIN'];
+    // The manager only consults customers (they are general, not per branch)
+    private const READ_ROLES = ['SALES', 'ADMIN', 'MANAGER'];
 
     private function requireStaff(): void
     {
@@ -33,15 +35,22 @@ final class CustomerController extends BaseController
         }
     }
 
+    private function requireReader(): void
+    {
+        if (!in_array($this->authUser['role'] ?? null, self::READ_ROLES, true)) {
+            throw new ForbiddenError('Only SALES, MANAGER and ADMIN users can view customers');
+        }
+    }
+
     public function getAll(?int $page = null, ?int $size = null): array
     {
-        $this->requireStaff();
+        $this->requireReader();
         return parent::getAll($page, $size);
     }
 
     public function getById(int|string $recordId): ?array
     {
-        $this->requireStaff();
+        $this->requireReader();
         return parent::getById($recordId);
     }
 

@@ -48,7 +48,9 @@ const CONFIG: Record<Modulo, {
       ["product_name", "Producto"],
       ["branch_name", "Sucursal"],
       ["stock", "Existencias"],
-      ["minimum_stock", "Stock mínimo"]
+      ["minimum_stock", "Stock mínimo"],
+      // Unidades que faltan para volver al mínimo (se calcula al cargar)
+      ["faltantes", "Faltan"]
     ]
   },
   movements: {
@@ -548,7 +550,25 @@ export default function OperationsTable({
         }
 
         if (modulo === "lowstock") {
-          registros = registros.filter(f => estadoStock(f) === "Stock bajo");
+          // Misma regla que Inventario (estadoStock): un producto agotado
+          // (0 unidades) también necesita surtirse, así que se incluye junto
+          // con los que están en o por debajo de su stock mínimo.
+          const prioridad: Record<string, number> = { Agotado: 0, "Stock bajo": 1 };
+
+          registros = registros
+            .filter(f => estadoStock(f) in prioridad)
+            .map(f => ({
+              ...f,
+              faltantes: Math.max(
+                (numeroValido(f.minimum_stock) ?? 0) - (numeroValido(f.stock) ?? 0),
+                0
+              )
+            }))
+            // Primero los agotados, luego los que más unidades necesitan
+            .sort((a, b) =>
+              prioridad[estadoStock(a)] - prioridad[estadoStock(b)]
+              || Number(b.faltantes) - Number(a.faltantes)
+            );
         }
 
         if (!controller.signal.aborted) {
@@ -665,7 +685,8 @@ export default function OperationsTable({
       import_id: "ID de importación",
       document_number: "Número de documento",
       supplier_id: "ID del proveedor",
-      import_date: "Fecha de importación"
+      import_date: "Fecha de importación",
+      faltantes: "Unidades faltantes"
     };
 
     const columnas: [string, string][] =
@@ -674,10 +695,11 @@ export default function OperationsTable({
       ]);
 
     if (modulo === "inventory" || modulo === "lowstock") {
-      columnas.push(
-        ["estado_stock", "Estado de existencias"],
-        ["faltantes", "Unidades faltantes"]
-      );
+      columnas.push(["estado_stock", "Estado de existencias"]);
+      // Stock bajo ya trae la columna de faltantes en pantalla
+      if (!columnas.some(([campo]) => campo === "faltantes")) {
+        columnas.push(["faltantes", "Unidades faltantes"]);
+      }
     }
 
     function escapar(valor: unknown): string {

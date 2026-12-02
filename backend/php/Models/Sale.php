@@ -158,18 +158,32 @@ final class Sale extends BaseModel
     }
 
     /**
-     * Sales list, newest first. With $sellerId, only that seller's sales.
+     * Sales list, newest first. With $sellerId, only that seller's sales;
+     * with $branchId, only that branch's sales (manager).
      *
      * @return list<array<string, mixed>>
      */
-    public function listSales(?int $sellerId, ?int $page = null, ?int $size = null): array
-    {
+    public function listSales(
+        ?int $sellerId,
+        ?int $page = null,
+        ?int $size = null,
+        ?int $branchId = null
+    ): array {
         $sql = $this->selectSale();
         $params = [];
+        $where = [];
 
         if ($sellerId !== null) {
-            $sql .= ' WHERE s.salesperson_id = ?';
+            $where[] = 's.salesperson_id = ?';
             $params[] = $sellerId;
+        }
+        // Manager: only the sales of their branch
+        if ($branchId !== null) {
+            $where[] = 's.branch_id = ?';
+            $params[] = $branchId;
+        }
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
         }
 
         $sql .= ' ORDER BY s.date DESC, s.sale_id DESC';

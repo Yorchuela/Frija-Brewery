@@ -39,6 +39,26 @@ final class User extends BaseModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Staff of a branch (MANAGER, SALES, INVENTORY), for the manager's panel.
+     * Only contact data: never the password.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listBranchStaff(int $branchId): array
+    {
+        $statement = $this->pdo->prepare(
+            "SELECT user_id, first_name, paternal_last_name, maternal_last_name,
+                    email, phone, role, status, branch_id
+             FROM users
+             WHERE branch_id = ? AND role IN ('MANAGER', 'SALES', 'INVENTORY')
+             ORDER BY FIELD(role, 'MANAGER', 'SALES', 'INVENTORY'), first_name, user_id"
+        );
+        $statement->execute([$branchId]);
+
+        return $statement->fetchAll();
+    }
+
     /** Whether the branch exists and is ACTIVE (to assign it to a user). */
     public function branchIsActive(int $branchId): bool
     {

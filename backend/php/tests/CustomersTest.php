@@ -176,13 +176,22 @@ final class CustomersTest extends TestCase
         foreach (['CUSTOMER', 'MANAGER', 'INVENTORY'] as $role) {
             $controller = self::controllerAs($role);
             foreach ([
-                static fn () => $controller->getAll(),
-                static fn () => $controller->getById(5),
                 static fn () => $controller->create(self::valid()),
                 static fn () => $controller->patch(5, ['phone' => '1']),
             ] as $call) {
                 $error = $this->assertThrows(ForbiddenError::class, $call);
                 $this->assertSame('Only SALES and ADMIN users can manage customers', $error->getMessage());
+            }
+        }
+    }
+
+    public function testManagerCanReadButOthersCannot(): void
+    {
+        foreach (['CUSTOMER', 'INVENTORY'] as $role) {
+            $controller = self::controllerAs($role);
+            foreach ([static fn () => $controller->getAll(), static fn () => $controller->getById(5)] as $call) {
+                $error = $this->assertThrows(ForbiddenError::class, $call);
+                $this->assertSame('Only SALES, MANAGER and ADMIN users can view customers', $error->getMessage());
             }
         }
     }

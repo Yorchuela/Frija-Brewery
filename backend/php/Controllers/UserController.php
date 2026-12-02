@@ -12,6 +12,8 @@ use ValueError;
 
 class UserController extends BaseController
 {
+    use BranchScope;
+
     protected const MODEL_CLASS = User::class;
     protected const SCHEMA = UserSchema::class;
 
@@ -33,10 +35,15 @@ class UserController extends BaseController
     }
 
     /**
-     * Only administrators can list users.
+     * ADMIN lists every user; MANAGER only the staff of their branch.
      */
     public function getAll(?int $page = null, ?int $size = null): array
     {
+        // The manager only sees the staff of their own branch (read only)
+        if (($this->authUser['role'] ?? null) === 'MANAGER') {
+            return $this->model->listBranchStaff($this->ownBranch());
+        }
+
         if (!$this->isPrivileged()) {
             throw new ForbiddenError('Only ADMIN can list users');
         }

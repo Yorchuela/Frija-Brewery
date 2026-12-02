@@ -34,15 +34,24 @@ final class ShipmentsTest extends TestCase
         $this->assertSame('GET, HEAD, OPTIONS, PATCH', $router->allowHeader('/shipments/3'));
     }
 
-    public function testOnlySalesAndAdminCanViewShipments(): void
+    public function testOnlySalesManagerAndAdminCanViewShipments(): void
     {
-        foreach (['CUSTOMER', 'MANAGER', 'INVENTORY'] as $role) {
+        foreach (['CUSTOMER', 'INVENTORY'] as $role) {
             $error = $this->assertThrows(
                 ForbiddenError::class,
                 static fn () => self::controllerAs($role)->getAll(),
             );
-            $this->assertSame('Only SALES and ADMIN users can view shipments', $error->getMessage());
+            $this->assertSame('Only SALES, MANAGER and ADMIN users can view shipments', $error->getMessage());
         }
+    }
+
+    public function testManagerCannotCancelShipments(): void
+    {
+        $error = $this->assertThrows(
+            ForbiddenError::class,
+            static fn () => self::controllerAs('MANAGER')->patch(1, ['status' => 'CANCELLED']),
+        );
+        $this->assertSame('MANAGER can only view shipments', $error->getMessage());
     }
 
     public function testPatchOnlyAcceptsCancellation(): void

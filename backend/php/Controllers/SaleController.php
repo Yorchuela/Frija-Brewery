@@ -12,11 +12,14 @@ use ValueError;
  * Sales:
  * - POST: only SALES. Seller and branch come from the token, never from the body.
  * - POST /sales/{id}/cancel: only ADMIN, with a reason; stock goes back.
- * - GET:  SALES sees only their own sales; ADMIN sees all of them.
+ * - GET:  SALES sees only their own sales; MANAGER only their branch's sales
+ *         (read only); ADMIN sees all of them.
  * - Sales are never edited or deleted (no PUT, PATCH or DELETE routes).
  */
 final class SaleController extends BaseController
 {
+    use BranchScope;
+
     protected const MODEL_CLASS = Sale::class;
 
     private function role(): ?string
@@ -85,20 +88,24 @@ final class SaleController extends BaseController
     public function getAll(?int $page = null, ?int $size = null): array
     {
         // Check the role before touching the database
-        $sellerId = $this->ownSalesFilter();
+        [$sellerId, $branchId] = $this->salesFilter();
 
-        return $this->model->listSales($sellerId, $page, $size);
+        return $this->model->listSales($sellerId, $page, $size, $branchId);
     }
 
     /** @return array<string, mixed>|null */
     public function getById(int|string $recordId): ?array
     {
         // Check the role before touching the database
-        $own = $this->ownSalesFilter();
+        [$sellerId, $branchId] = $this->salesFilter();
         $sale = $this->model->findSale((int) $recordId);
 
-        // Another seller's sale answers 404, so its existence is not revealed
-        if ($sale !== null && $own !== null && $sale['salesperson_id'] !== $own) {
+        // Another seller's or another branch's sale answers 404, so its
+        // existence is not revealed
+        if ($sale !== null && $sellerId !== null && $sale['salesperson_id'] !== $sellerId) {
+            return null;
+        }
+        if ($sale !== null && $branchId !== null && (int) $sale['branch_id'] !== $branchId) {
             return null;
         }
 
@@ -106,14 +113,18 @@ final class SaleController extends BaseController
     }
 
     /**
-     * Seller id to filter by, or null for ADMIN (all sales).
+     * [seller id, branch id] to filter by: ADMIN none (all sales), SALES
+     * their own sales, MANAGER the sales of their branch.
+     *
+     * @return array{0: int|null, 1: int|null}
      */
-    private function ownSalesFilter(): ?int
+    private function salesFilter(): array
     {
         return match ($this->role()) {
-            'ADMIN' => null,
-            'SALES' => $this->userId(),
-            default => throw new ForbiddenError('Only SALES and ADMIN users can view sales'),
+            'ADMIN' => [null, null],
+            'SALES' => [$this->userId(), null],
+            'MANAGER' => [null, $this->ownBranch()],
+            default => throw new ForbiddenError('Only SALES, MANAGER and ADMIN users can view sales'),
         };
     }
 }
