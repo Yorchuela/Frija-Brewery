@@ -1,10 +1,15 @@
 "use client";
 
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { API_URL, authHeaders, clearSession, decodeToken, getToken } from "@/lib/auth";
+import {
+  API_URL,
+  authHeaders,
+  clearSession,
+  decodeToken,
+  getToken,
+} from "@/lib/auth";
 import {
   apiGet,
   ClienteAPI,
@@ -24,7 +29,8 @@ interface Producto {
   existencias: number | null;
 }
 
-const estaAgotado = (p: Producto) => p.existencias !== null && p.existencias <= 0;
+const estaAgotado = (p: Producto) =>
+  p.existencias !== null && p.existencias <= 0;
 
 interface ItemCarrito {
   producto: Producto;
@@ -103,7 +109,8 @@ function mensajeVenta(error: string): string {
   let m = error.match(
     /^Insufficient stock for (.+): (\d+) available, (\d+) requested$/
   );
-  if (m) return `No hay suficiente ${m[1]}: quedan ${m[2]}, pediste ${m[3]}.`;
+  if (m)
+    return `No hay suficiente ${m[1]}: quedan ${m[2]}, pediste ${m[3]}.`;
 
   m = error.match(/^Payments add up to (.+) but the sale total is (.+)$/);
   if (m) {
@@ -124,6 +131,7 @@ function mensajeVenta(error: string): string {
     "The inventory server of this branch is read-only; the sale was not registered":
       "El inventario de la sucursal no está disponible; intenta más tarde.",
   };
+
   return conocidos[error] ?? error;
 }
 
@@ -212,9 +220,10 @@ export default function NuevaVentaPage() {
   const [clienteId, setClienteId] = useState("");
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("CASH");
   const [enviando, setEnviando] = useState(false);
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(
-    null
-  );
+  const [aviso, setAviso] = useState<{
+    tipo: "ok" | "error";
+    texto: string;
+  } | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -240,7 +249,8 @@ export default function NuevaVentaPage() {
         if (esCancelacion(err) || err instanceof SesionExpirada) return;
         setAviso({
           tipo: "error",
-          texto: "No se pudieron cargar los clientes; puedes vender a público general.",
+          texto:
+            "No se pudieron cargar los clientes; puedes vender a público general.",
         });
       });
 
@@ -259,16 +269,29 @@ export default function NuevaVentaPage() {
 
     const usuarioId = decodeToken(token)?.sub;
     const existenciasSucursal: Promise<Map<number, number> | null> = usuarioId
-      ? apiGet<{ branch_id: number | null }>(`/users/${usuarioId}`, token, signal)
+      ? apiGet<{ branch_id: number | null }>(
+          `/users/${usuarioId}`,
+          token,
+          signal
+        )
           .then((usuario) =>
             usuario.branch_id
-              ? apiGet<InventarioAPI[]>(`/inventory/branch/${usuario.branch_id}`, token, signal)
+              ? apiGet<InventarioAPI[]>(
+                  `/inventory/branch/${usuario.branch_id}`,
+                  token,
+                  signal
+                )
               : null
           )
           .then((filas) =>
             filas === null
               ? null
-              : new Map(filas.map((f) => [Number(f.product_id), Number(f.stock)]))
+              : new Map(
+                  filas.map((f) => [
+                    Number(f.product_id),
+                    Number(f.stock),
+                  ])
+                )
           )
           .catch((err) => {
             if (err instanceof SesionExpirada || esCancelacion(err)) throw err;
@@ -276,7 +299,10 @@ export default function NuevaVentaPage() {
           })
       : Promise.resolve(null);
 
-    Promise.all([apiGet<ProductoAPI[]>("/products", token, signal), existenciasSucursal])
+    Promise.all([
+      apiGet<ProductoAPI[]>("/products", token, signal),
+      existenciasSucursal,
+    ])
       .then(([lista, stock]) => {
         setProductos(
           lista
@@ -287,7 +313,8 @@ export default function NuevaVentaPage() {
               unidad: `${p.presentation} · ${p.content_ml} ml`,
               centavos: aCentavos(p.sale_price),
               imagen: p.image_url || null,
-              existencias: stock === null ? null : (stock.get(p.product_id) ?? 0),
+              existencias:
+                stock === null ? null : (stock.get(p.product_id) ?? 0),
             }))
         );
       })
@@ -312,6 +339,7 @@ export default function NuevaVentaPage() {
   const agregarProducto = (producto: Producto) => {
     setCarrito((prev) => {
       const existente = prev.find((i) => i.producto.id === producto.id);
+
       if (existente) {
         return prev.map((i) =>
           i.producto.id === producto.id
@@ -319,6 +347,7 @@ export default function NuevaVentaPage() {
             : i
         );
       }
+
       return [...prev, { producto, cantidad: 1 }];
     });
   };
@@ -326,7 +355,9 @@ export default function NuevaVentaPage() {
   const fijarCantidad = (id: number, cantidad: number) => {
     setCarrito((prev) =>
       prev.map((i) =>
-        i.producto.id === id ? { ...i, cantidad: limitarCantidad(cantidad) } : i
+        i.producto.id === id
+          ? { ...i, cantidad: limitarCantidad(cantidad) }
+          : i
       )
     );
   };
@@ -345,8 +376,14 @@ export default function NuevaVentaPage() {
       (acc, i) => acc + i.producto.centavos * i.cantidad,
       0
     );
+
     const impuesto = Math.floor((sub * IVA_PORCENTAJE + 50) / 100);
-    return { subtotal: sub, iva: impuesto, total: sub + impuesto };
+
+    return {
+      subtotal: sub,
+      iva: impuesto,
+      total: sub + impuesto,
+    };
   }, [carrito]);
 
   const registrarVenta = async () => {
@@ -386,7 +423,9 @@ export default function NuevaVentaPage() {
       if (!respuesta.ok) {
         setAviso({
           tipo: "error",
-          texto: mensajeVenta(resultado.error ?? "No se pudo registrar la venta."),
+          texto: mensajeVenta(
+            resultado.error ?? "No se pudo registrar la venta."
+          ),
         });
         return;
       }
@@ -395,6 +434,7 @@ export default function NuevaVentaPage() {
         tipo: "ok",
         texto: `Venta #${resultado.ID} registrada por ${formatoMoneda(total)}.`,
       });
+
       setCarrito([]);
       setClienteId("");
       setMetodoPago("CASH");
@@ -414,15 +454,16 @@ export default function NuevaVentaPage() {
         {/* TÍTULO Y RUTA DE ACCESO */}
         <div className="mb-6">
           <h1 className="flex items-center justify-center gap-3 text-3xl font-bold tracking-tight">
-          <Image
-            src="/Images/login_logo.png"
-            alt="Logo Frija Brewery"
-            width={40}
-            height={40}
-            className="object-contain"
-          />
-          Menú
-        </h1>
+            <Image
+              src="/Images/login_logo.png"
+              alt="Logo Frija Brewery"
+              width={40}
+              height={40}
+              className="object-contain"
+            />
+            Menú
+          </h1>
+
           <p className="text-xs italic text-gray-600 mt-1 ml-1">
             <Link
               href="/MainSeller"
@@ -460,14 +501,18 @@ export default function NuevaVentaPage() {
               const enCarrito = carrito.some(
                 (i) => i.producto.id === producto.id
               );
+
               const agotado = estaAgotado(producto);
+
               return (
                 <button
                   key={producto.id}
                   type="button"
                   onClick={() => agregarProducto(producto)}
                   disabled={agotado}
-                  aria-label={agotado ? `${producto.nombre} (agotado)` : undefined}
+                  aria-label={
+                    agotado ? `${producto.nombre} (agotado)` : undefined
+                  }
                   className={`group relative h-36 rounded-sm p-3 flex flex-col items-center justify-between text-center transition-colors ${
                     agotado
                       ? "bg-[#d9d9d2] opacity-60 cursor-not-allowed"
@@ -481,6 +526,7 @@ export default function NuevaVentaPage() {
                       Agotado
                     </span>
                   )}
+
                   <ImagenProducto
                     url={producto.imagen}
                     nombre={producto.nombre}
@@ -490,6 +536,7 @@ export default function NuevaVentaPage() {
                         : "text-[#1c1c1a] group-hover:text-[#f0a830]"
                     }`}
                   />
+
                   <span className="flex flex-col leading-tight">
                     <span className="text-sm">{producto.nombre}</span>
                     <span className="text-[9px] text-gray-600">
@@ -536,6 +583,7 @@ export default function NuevaVentaPage() {
                         nombre={producto.nombre}
                         className="w-8 h-8 shrink-0"
                       />
+
                       <div className="leading-tight min-w-0">
                         <p className="text-[11px] italic font-medium truncate">
                           {producto.nombre}
@@ -555,11 +603,15 @@ export default function NuevaVentaPage() {
                       >
                         ◀
                       </button>
+
                       <CampoCantidad
                         cantidad={cantidad}
                         nombre={producto.nombre}
-                        onCambio={(valor) => fijarCantidad(producto.id, valor)}
+                        onCambio={(valor) =>
+                          fijarCantidad(producto.id, valor)
+                        }
                       />
+
                       <button
                         type="button"
                         aria-label={`Aumentar cantidad de ${producto.nombre}`}
@@ -591,10 +643,12 @@ export default function NuevaVentaPage() {
                   <span>Subtotal:</span>
                   <span className="w-20">{formatoMoneda(subtotal)}</span>
                 </p>
+
                 <p className="flex justify-end gap-6">
                   <span>IVA(16%):</span>
                   <span className="w-20">{formatoMoneda(iva)}</span>
                 </p>
+
                 <p className="flex justify-end gap-6 mt-1 text-sm italic font-semibold text-[#1c1c1a]">
                   <span>Total:</span>
                   <span className="w-20">{formatoMoneda(total)}</span>
@@ -603,9 +657,11 @@ export default function NuevaVentaPage() {
 
               <div className="mx-3 mb-3 bg-[#c9c9c1] rounded-md px-3 py-2 flex items-center gap-2">
                 <IconoUsuario className="w-5 h-5" />
+
                 <label htmlFor="cliente" className="text-[10px] italic">
                   Cliente
                 </label>
+
                 <select
                   id="cliente"
                   value={clienteId}
@@ -613,6 +669,7 @@ export default function NuevaVentaPage() {
                   className="flex-1 min-w-0 bg-[#d9d9d2] rounded-full px-3 py-0.5 text-[10px] outline-none"
                 >
                   <option value="">Público general</option>
+
                   {clientes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nombre}
@@ -625,10 +682,13 @@ export default function NuevaVentaPage() {
                 <label htmlFor="metodo-pago" className="text-[10px] italic">
                   Pago
                 </label>
+
                 <select
                   id="metodo-pago"
                   value={metodoPago}
-                  onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+                  onChange={(e) =>
+                    setMetodoPago(e.target.value as MetodoPago)
+                  }
                   className="flex-1 min-w-0 bg-[#d9d9d2] rounded-full px-3 py-0.5 text-[10px] outline-none"
                 >
                   {METODOS_PAGO.map((m) => (
@@ -640,27 +700,34 @@ export default function NuevaVentaPage() {
               </div>
             </div>
 
-            {aviso && (
-              <p
-                role={aviso.tipo === "error" ? "alert" : "status"}
-                className={`w-full text-center text-xs rounded-md px-3 py-2 ${
-                  aviso.tipo === "ok"
-                    ? "bg-[#d7ebdf] text-[#2f6b4f]"
-                    : "bg-red-100 text-red-800"
-                }`}
-              >
-                {aviso.texto}
-              </p>
-            )}
+            {/* MENSAJE + BOTÓN REGISTRAR */}
+            <div className="w-full flex flex-col gap-3 shrink-0">
+              {/* MENSAJE DE RESPUESTA */}
+              <div className="w-full min-h-[1px]">
+                {aviso && (
+                  <p
+                    role={aviso.tipo === "error" ? "alert" : "status"}
+                    className={`w-full text-center text-xs rounded-md px-3 py-2 ${
+                      aviso.tipo === "ok"
+                        ? "bg-[#d7ebdf] text-[#2f6b4f]"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {aviso.texto}
+                  </p>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={registrarVenta}
-              disabled={carrito.length === 0 || enviando}
-              className="bg-[#2f6b4f] text-white font-medium rounded-md px-10 py-4 hover:bg-[#d9a441] hover:text-[#120f0d] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2f6b4f] disabled:hover:text-white transition-colors"
-            >
-              {enviando ? "Registrando..." : "Registrar Venta"}
-            </button>
+              {/* BOTÓN SIEMPRE PRESENTE */}
+              <button
+                type="button"
+                onClick={registrarVenta}
+                disabled={carrito.length === 0 || enviando}
+                className="w-full min-h-[52px] flex items-center justify-center bg-[#2f6b4f] text-white font-medium rounded-md px-6 py-4 hover:bg-[#d9a441] hover:text-[#120f0d] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2f6b4f] disabled:hover:text-white transition-colors"
+              >
+                {enviando ? "Registrando..." : "Registrar Venta"}
+              </button>
+            </div>
           </aside>
         </div>
       </main>
