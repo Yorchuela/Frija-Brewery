@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada } from "@/lib/api";
 
-// ⚠️ Ajusta esta ruta y los tipos al endpoint real de tu API.
-// Se espera una fila por importación (pedido a un proveedor) con sus partidas.
 const ENDPOINT_IMPORTS = "/imports";
 
 interface PartidaAPI {
@@ -70,8 +68,6 @@ const moneda = new Intl.NumberFormat("es-MX", {
 const entero = new Intl.NumberFormat("es-MX");
 
 const formatoFecha = (iso: string) => {
-  // "2026-10-15" es una fecha sin hora: new Date() la tomaría como medianoche
-  // UTC y en México se vería el día anterior. Se arma en hora local.
   const [anio, mes, dia] = iso.split("-").map(Number);
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso)
     ? new Date(anio, mes - 1, dia)
@@ -101,7 +97,6 @@ export default function ReporteImportaciones() {
   const [asc, setAsc] = useState(false);
   const [abierta, setAbierta] = useState<number | null>(null);
 
-  // Cargar importaciones (se recarga al cambiar el rango de fechas).
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -194,7 +189,6 @@ export default function ReporteImportaciones() {
     });
   }, [filas, busqueda, estado, orden, asc]);
 
-  // Las canceladas no cuentan en los totales.
   const efectivas = visibles.filter((f) => f.estado !== "CANCELLED");
   const totalCosto = efectivas.reduce((s, f) => s + f.costo, 0);
   const totalUnidades = efectivas.reduce((s, f) => s + f.unidades, 0);

@@ -8,14 +8,10 @@ use Apicore\Core\Response;
 use Apicore\Core\Router;
 use ValueError;
 
-/**
- * Shipment routes. GET and PATCH (cancel) only: no POST, PUT or DELETE yet.
- */
 final class ShipmentRouter
 {
     public static function register(Router $router): void
     {
-        // Lista: SALES ve los de su sucursal, ADMIN todos (?page=1&size=20 opcional)
         $router->addRoute(
             'GET',
             '/shipments',
@@ -36,7 +32,6 @@ final class ShipmentRouter
             },
         );
 
-        // Detalle con sus productos
         $router->addRoute(
             'GET',
             '/shipments/{id}',
@@ -50,7 +45,6 @@ final class ShipmentRouter
             },
         );
 
-        // Cancelar: {"status": "CANCELLED"}
         $router->addRoute(
             'PATCH',
             '/shipments/{id}',
@@ -67,7 +61,6 @@ final class ShipmentRouter
         );
     }
 
-    /** @param array<string, string> $params */
     private static function id(array $params): int
     {
         $id = filter_var($params['id'], FILTER_VALIDATE_INT);

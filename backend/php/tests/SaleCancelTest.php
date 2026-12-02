@@ -10,12 +10,10 @@ use Apicore\Routers\SaleRouter;
 use ReflectionClass;
 use ValueError;
 
-/** POST /sales/{id}/cancel: route, role and reason rules (no database). */
 final class SaleCancelTest extends TestCase
 {
     private static function controllerAs(string $role): SaleController
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass(SaleController::class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 1, 'role' => $role];
         return $controller;
@@ -27,7 +25,6 @@ final class SaleCancelTest extends TestCase
         SaleRouter::register($router);
 
         $this->assertSame(false, $router->routePublic('POST', '/sales/7/cancel'));
-        // The browser's CORS preflight needs the path to exist
         $this->assertSame('HEAD, OPTIONS, POST', $router->allowHeader('/sales/7/cancel'));
     }
 

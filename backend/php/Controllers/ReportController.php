@@ -13,24 +13,12 @@ use DateTimeImmutable;
 use DateTimeZone;
 use ValueError;
 
-/**
- * Administrator reports (read-only, ADMIN only).
- *
- * Every report accepts ?from=YYYY-MM-DD&to=YYYY-MM-DD (calendar days in
- * APP_TIMEZONE, both inclusive) and ?branch_id= to limit it to one branch.
- */
 final class ReportController extends BaseController
 {
     protected const MODEL_CLASS = SalesReport::class;
 
-    /** Longest range of /reports/daily-sales: one entry per day. */
     public const MAX_DAILY_RANGE_DAYS = 366;
 
-    /**
-     * GET /reports/products-sales
-     *
-     * @return list<array{product_id: int, product_name: string, units_sold: int, revenue: string}>
-     */
     public function productSales(): array
     {
         $this->requireAdmin();
@@ -44,14 +32,6 @@ final class ReportController extends BaseController
         );
     }
 
-    /**
-     * GET /reports/daily-sales?from=...&to=... (both required)
-     *
-     * Only days with sales are listed; totals are subtotals (before VAT),
-     * like the revenue of /reports/products-sales.
-     *
-     * @return list<array{date: string, total: string, sales: int}>
-     */
     public function dailySales(): array
     {
         $this->requireAdmin();
@@ -76,12 +56,6 @@ final class ReportController extends BaseController
         return self::groupByLocalDay($sales, Settings::instance()->APP_TIMEZONE);
     }
 
-    /**
-     * Add subtotals per calendar day of $timezone (in cents, no float error).
-     *
-     * @param list<array{date: string, subtotal: string}> $sales dates in UTC
-     * @return list<array{date: string, total: string, sales: int}>
-     */
     public static function groupByLocalDay(array $sales, string $timezone): array
     {
         $utc = new DateTimeZone('UTC');
@@ -108,10 +82,6 @@ final class ReportController extends BaseController
         return $result;
     }
 
-    /**
-     * Midnight of a local day (APP_TIMEZONE), as a UTC 'Y-m-d H:i:s'.
-     * "to" uses the next midnight as an exclusive bound, so the whole day counts.
-     */
     public static function dayStartUtc(?string $date, string $shift = '+0 days'): ?string
     {
         if ($date === null) {
@@ -126,7 +96,6 @@ final class ReportController extends BaseController
             ->format('Y-m-d H:i:s');
     }
 
-    /** Role first, before touching the database. */
     private function requireAdmin(): void
     {
         if (($this->authUser['role'] ?? null) !== 'ADMIN') {
@@ -134,7 +103,6 @@ final class ReportController extends BaseController
         }
     }
 
-    /** ?branch_id= as a positive integer, or null for every branch. */
     private function branchFilter(): ?int
     {
         $branchId = Router::positiveInt($this->query ?? [], 'branch_id');

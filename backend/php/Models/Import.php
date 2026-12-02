@@ -21,15 +21,11 @@ final class Import extends BaseModel
         'status',
     ];
 
-    /**
-     * Register an import and its details atomically.
-     */
     public function createWithDetails(array $data): int
     {
         $details = $data['details'];
         unset($data['details']);
 
-        // Acquire product locks in a consistent order.
         usort(
             $details,
             static fn (array $a, array $b): int =>
@@ -113,10 +109,6 @@ final class Import extends BaseModel
         }
     }
 
-
-    /**
-     * Receive an import and update inventory.
-     */
     public function receiveImport(int|string $recordId): string
     {
         try {
@@ -151,7 +143,6 @@ final class Import extends BaseModel
 
             $branchId = (int) $import['branch_id'];
 
-            // Validate and lock the destination branch.
             $branchCheck = $this->pdo->prepare(
                 'SELECT status
                  FROM branches
@@ -192,7 +183,6 @@ final class Import extends BaseModel
                  FOR UPDATE'
             );
 
-            // Validate every product before modifying inventory.
             foreach ($details as $detail) {
                 $productId = (int) $detail['product_id'];
                 $quantity = (int) $detail['quantity'];
@@ -248,7 +238,6 @@ final class Import extends BaseModel
                 $inventory = $inventoryCheck->fetch();
 
                 if ($inventory === false) {
-                    // Create the ID service only when a new row is needed.
                     $idService ??= new \Apicore\Services\InventoryIdService();
 
                     $inventoryId = $idService->next();
@@ -307,17 +296,6 @@ final class Import extends BaseModel
         }
     }
 
-
-
-    /**
-     * Imports for the report, newest first, with supplier, products and totals.
-     *
-     * $from and $to are 'YYYY-MM-DD' (both inclusive) or null. Totals are
-     * computed in SQL from import_details, so they always match the lines;
-     * money is returned as strings to keep DECIMAL precision.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listImports(?string $from, ?string $to, ?int $page = null, ?int $size = null): array
     {
         $sql =
@@ -357,7 +335,6 @@ final class Import extends BaseModel
             return [];
         }
 
-        // Lines of every listed import in one query, grouped by import_id
         $ids = array_column($imports, 'import_id');
         $placeholders = implode(', ', array_fill(0, count($ids), '?'));
         $lines = $this->pdo->prepare(
@@ -397,9 +374,6 @@ final class Import extends BaseModel
         );
     }
 
-    /**
-     * Return one import with its detail lines.
-     */
     public function getById(int|string $recordId): ?array
     {
         $import = parent::getById($recordId);
@@ -426,9 +400,6 @@ final class Import extends BaseModel
         return $import;
     }
 
-    /**
-     * Imports cannot be physically deleted through this API.
-     */
     public function delete(int|string $recordId): bool
     {
         throw new ValueError('Imports cannot be deleted');

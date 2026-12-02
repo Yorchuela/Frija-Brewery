@@ -15,7 +15,6 @@ import {
   UMBRAL_STOCK_BAJO,
 } from "@/lib/api";
 
-// Una fila = un producto en una sucursal (el inventario se lleva por sucursal)
 interface Fila {
   id: number;
   nombre: string;
@@ -32,7 +31,6 @@ interface Fila {
 
 type Orden = "nombre" | "marca" | "categoria" | "sucursal" | "minimo" | "existencias";
 
-// Mismos estados que ProductSchema::STATUSES.
 const ESTADOS: Record<string, { etiqueta: string; clase: string }> = {
   ACTIVE: {
     etiqueta: "Activo",
@@ -53,7 +51,6 @@ const entero = new Intl.NumberFormat("es-MX");
 const estiloInput =
   "bg-[#414944] text-white text-sm px-4 py-2.5 rounded-xl border border-white/10 placeholder:text-gray-400 outline-none focus:border-[#D9A441] focus:ring-1 focus:ring-[#D9A441]/30 transition-all";
 
-/** Encabezado ordenable (fuera del render para no recrear el componente). */
 function Encabezado({
   col,
   orden,
@@ -97,7 +94,6 @@ export default function ReporteStockBajo() {
   const [orden, setOrden] = useState<Orden>("existencias");
   const [asc, setAsc] = useState(true);
 
-  // Inventario de todas las sucursales, con nombres de producto, marca, categoría y sucursal
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -153,7 +149,6 @@ export default function ReporteStockBajo() {
     return () => controller.abort();
   }, [router]);
 
-  // Límite válido: entero positivo; si el campo queda vacío o inválido, 100
   const limite = Number.isSafeInteger(Number(umbral)) && Number(umbral) > 0 ? Number(umbral) : UMBRAL_STOCK_BAJO;
 
   const sucursalesConInventario = useMemo(() => {
@@ -196,7 +191,6 @@ export default function ReporteStockBajo() {
       setAsc((prev) => !prev);
     } else {
       setOrden(col);
-      // Texto y existencias ascendente por defecto (lo más urgente primero)
       setAsc(col !== "minimo");
     }
   };
@@ -381,7 +375,6 @@ export default function ReporteStockBajo() {
                               </span>
                             )}
                           </p>
-                          {/* Qué tanto falta para llegar al límite */}
                           <div
                             className="mt-1.5 ml-auto h-1.5 w-28 rounded-full bg-white/10 overflow-hidden"
                             aria-hidden

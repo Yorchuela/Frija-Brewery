@@ -22,7 +22,6 @@ function mensajeDeError(status: number, error?: string): string {
   return error || "Ocurrió un error. Inténtalo de nuevo.";
 }
 
-// Llamada genérica a la API: devuelve el JSON o lanza un Error con mensaje para el usuario.
 async function llamarApi(ruta: string, body: object): Promise<ApiResponse> {
   if (!API_URL) {
     throw new Error("No está configurada NEXT_PUBLIC_API_URL en .env.local.");
@@ -69,7 +68,6 @@ export default function RecuperarPassword() {
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Ejecuta una acción mostrando el estado de carga y los errores en el formulario.
   const ejecutar = async (accion: () => Promise<void>) => {
     setMessage("");
     setInfo("");
@@ -85,7 +83,6 @@ export default function RecuperarPassword() {
     }
   };
 
-  // Paso 1: pedir el código al correo.
   const enviarCodigo = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     ejecutar(async () => {
@@ -95,7 +92,6 @@ export default function RecuperarPassword() {
     });
   };
 
-  // Reenviar el código desde el paso 2.
   const reenviarCodigo = () => {
     ejecutar(async () => {
       await llamarApi("/auth/forgot-password", { Email: email.trim() });
@@ -103,7 +99,6 @@ export default function RecuperarPassword() {
     });
   };
 
-  // Paso 2: el servidor compara el código y devuelve un token temporal de restablecimiento.
   const verificarCodigo = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     ejecutar(async () => {
@@ -119,7 +114,6 @@ export default function RecuperarPassword() {
     });
   };
 
-  // Paso 3: guardar la nueva contraseña.
   const guardarPassword = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -210,7 +204,6 @@ export default function RecuperarPassword() {
             </p>
           </div>
 
-          {/* PASO 1: correo */}
           {paso === "correo" && (
             <form className="w-full flex flex-col gap-5" onSubmit={enviarCodigo}>
               <div className="flex flex-col gap-1.5">
@@ -238,7 +231,6 @@ export default function RecuperarPassword() {
             </form>
           )}
 
-          {/* PASO 2: código */}
           {paso === "codigo" && (
             <form className="w-full flex flex-col gap-5" onSubmit={verificarCodigo}>
               <div className="flex flex-col gap-1.5">
@@ -298,7 +290,6 @@ export default function RecuperarPassword() {
             </form>
           )}
 
-          {/* PASO 3: nueva contraseña */}
           {paso === "nueva" && (
             <form className="w-full flex flex-col gap-5" onSubmit={guardarPassword}>
               <div className="flex flex-col gap-1.5">
@@ -343,7 +334,6 @@ export default function RecuperarPassword() {
             </form>
           )}
 
-          {/* PASO 4: éxito */}
           {paso === "listo" && (
             <button
               type="button"

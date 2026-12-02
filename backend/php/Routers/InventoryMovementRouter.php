@@ -12,7 +12,6 @@ final class InventoryMovementRouter
 {
     public static function register(Router $router): void
     {
-        // Consultar historial de movimientos
         $router->addRoute(
             'GET',
             '/inventory-movements',
@@ -36,7 +35,6 @@ final class InventoryMovementRouter
             },
         );
 
-        // Consultar movimiento por ID
         $router->addRoute(
             'GET',
             '/inventory-movements/{id}',
@@ -61,7 +59,6 @@ final class InventoryMovementRouter
             },
         );
 
-        // Registrar movimiento y actualizar existencias
         $router->addRoute(
             'POST',
             '/inventory-movements',

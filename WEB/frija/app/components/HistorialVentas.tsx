@@ -7,7 +7,6 @@ import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada } from "@/lib/api";
 import { useToast } from "./ToastProvider";
 
-// Campos de GET /sales (ver backend/php/docs/ventas.md)
 interface PartidaAPI {
   product_name: string;
   quantity: number | string;
@@ -16,7 +15,7 @@ interface PartidaAPI {
 
 interface VentaAPI {
   sale_id: number;
-  sale_date: string; // ISO 8601 en UTC
+  sale_date: string;
   branch_id: number;
   branch_name: string;
   salesperson_name: string;
@@ -40,7 +39,7 @@ interface Partida {
 interface Fila {
   id: number;
   fecha: Date;
-  dia: string; // "YYYY-MM-DD" en hora local, para Desde/Hasta
+  dia: string;
   sucursalId: number;
   sucursal: string;
   vendedor: string;
@@ -78,7 +77,6 @@ const METODOS: Record<string, string> = {
   TRANSFER: "Transferencia",
 };
 
-// Mensajes de POST /sales/{id}/cancel traducidos.
 const MENSAJES_CANCELAR: Record<string, string> = {
   "Sale is already cancelled": "La venta ya estaba cancelada.",
   "Only ADMIN can cancel sales": "Solo un administrador puede cancelar ventas.",
@@ -105,7 +103,6 @@ const formatoFecha = (fecha: Date) =>
     minute: "2-digit",
   });
 
-/** Día local "YYYY-MM-DD" de una fecha (las ventas se guardan en UTC). */
 const diaLocal = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -138,7 +135,6 @@ const aFila = (v: VentaAPI): Fila => {
   };
 };
 
-/** Encabezado ordenable (fuera del render para no recrear el componente). */
 function Encabezado({
   col,
   orden,
@@ -170,7 +166,6 @@ function Encabezado({
   );
 }
 
-/** Formulario para cancelar una venta con su motivo (solo administrador). */
 function CancelarVenta({
   ventaId,
   onCancelada,
@@ -306,13 +301,9 @@ function CancelarVenta({
 }
 
 interface Props {
-  /** "vendedor": solo sus ventas. "admin": todas, con sucursal y opción de cancelar. */
   modo?: "vendedor" | "admin";
-  /** Limitar a una sucursal (reporte por sucursal del administrador). */
   sucursalId?: number;
-  /** Dentro de otra página (Reportes): sin barra superior ni márgenes de página. */
   incrustado?: boolean;
-  /** Se llama tras cancelar una venta, para que la página recargue sus gráficas. */
   onCambio?: () => void;
 }
 
@@ -324,7 +315,6 @@ export default function HistorialVentas({
 }: Props) {
   const router = useRouter();
   const esAdmin = modo === "admin";
-  // La columna y el filtro de sucursal solo tienen sentido viendo todas
   const conSucursal = esAdmin && sucursalId === undefined;
 
   const [filas, setFilas] = useState<Fila[] | null>(null);
@@ -338,7 +328,6 @@ export default function HistorialVentas({
   const [asc, setAsc] = useState(false);
   const [abierta, setAbierta] = useState<number | null>(null);
 
-  // Vendedor: la API devuelve solo sus ventas. Administrador: todas.
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -398,7 +387,6 @@ export default function HistorialVentas({
     });
   }, [filas, busqueda, estado, sucursal, sucursalId, desde, hasta, orden, asc, esAdmin]);
 
-  // Solo las ventas pagadas cuentan en los totales (igual que los reportes)
   const pagadas = visibles.filter((f) => f.estado === "PAID");
   const totalVendido = pagadas.reduce((s, f) => s + f.total, 0);
   const totalUnidades = pagadas.reduce((s, f) => s + f.unidades, 0);
@@ -412,7 +400,6 @@ export default function HistorialVentas({
     }
   };
 
-  // Tras cancelar: actualizar la fila sin recargar toda la lista
   const marcarCancelada = (id: number, motivo: string) => {
     setFilas((prev) =>
       (prev ?? []).map((f) =>
@@ -688,7 +675,6 @@ export default function HistorialVentas({
                               </>
                             )}
 
-                            {/* Motivo de una venta cancelada */}
                             {cancelada && f.motivo && (
                               <div className="mt-4 ml-6 max-w-xl rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3">
                                 <p className="text-xs font-semibold text-red-300">
@@ -704,7 +690,6 @@ export default function HistorialVentas({
                               </div>
                             )}
 
-                            {/* Cancelar (solo administrador, ventas no canceladas) */}
                             {esAdmin && !cancelada && (
                               <CancelarVenta
                                 key={f.id}

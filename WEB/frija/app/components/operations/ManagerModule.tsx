@@ -6,8 +6,6 @@ import FrijaSkeleton from "../FrijaSkeleton";
 import { clearSession, decodeToken, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
 
-// Personal, Clientes y Envíos del panel del gerente (solo lectura).
-// Ventas tiene su propio componente: ManagerSales.
 type Modulo = "staff" | "clients" | "shipments";
 
 type Registro = Record<string, unknown>;
@@ -20,12 +18,10 @@ interface Columna {
 interface Config {
   titulo: string;
   subtitulo: string;
-  /** La API ya filtra por la sucursal del gerente cuando aplica. */
   endpoint: string;
   porSucursal: boolean;
   columnas: Columna[];
-  estados: Record<string, string>; // valor de la API → etiqueta
-  /** Fecha para los filtros Desde/Hasta ("YYYY-MM-DD..."), si el módulo la tiene. */
+  estados: Record<string, string>;
   fecha?: (r: Registro) => string | null;
   vacio: string;
 }
@@ -43,7 +39,6 @@ const ROLES: Record<string, string> = {
   INVENTORY: "Inventario",
 };
 
-/** "2026-11-02 13:00:00" → "02 nov 2026, 01:00 p.m." (la base guarda hora local). */
 const fechaHora = (v: unknown) => {
   if (!v) return "—";
   const d = new Date(String(v).replace(" ", "T"));
@@ -117,7 +112,6 @@ const COLOR_ESTADO: Record<string, string> = {
   CANCELLED: "bg-red-500/15 text-red-300 border-red-500/30",
 };
 
-// Mensajes de la API traducidos para el gerente.
 const MENSAJES: Record<string, string> = {
   "Your account has no branch assigned": "No tienes una sucursal asignada. Pide al administrador que te asigne una.",
 };
@@ -155,7 +149,6 @@ export default function ManagerModule({ modulo }: { modulo: Modulo }) {
         const lista = await apiGet<Registro[]>(config.endpoint, token, signal);
         setRegistros(lista);
 
-        // Nombre de la sucursal para el subtítulo
         if (config.porSucursal) {
           const usuario = await apiGet<{ branch_id: number | null }>(`/users/${usuarioId}`, token, signal);
           if (usuario.branch_id) {
@@ -181,7 +174,6 @@ export default function ManagerModule({ modulo }: { modulo: Modulo }) {
     return () => controller.abort();
   }, [router, actualizar, config]);
 
-  // Filtros en el navegador (la sucursal ya la filtró la API)
   const buscado = busqueda.trim().toLowerCase().replace(/^#/, "");
   const filtrados = registros.filter((r) => {
     const fila = config.columnas.map((c) => c.valor(r)).join(" ").toLowerCase();

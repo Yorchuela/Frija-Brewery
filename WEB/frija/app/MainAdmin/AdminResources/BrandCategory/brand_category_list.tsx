@@ -3,7 +3,6 @@
 export type ElementoCatalogo = {
   id: number | string;
   nombre: string;
-  // País de origen (marcas) o descripción (categorías)
   detalle: string;
   activo: boolean;
 };
@@ -28,7 +27,6 @@ export default function ElementoBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* IZQUIERDA: Círculo numerado + Nombre + Detalle + Estado Inactivo */}
       <div className="flex items-center gap-4 min-w-0">
         <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-sm font-semibold text-gray-200 shrink-0">
           {id}
@@ -50,7 +48,6 @@ export default function ElementoBloque({
         )}
       </div>
 
-      {/* DERECHA: Acción Modificar */}
       <button
         type="button"
         onClick={() => onEditar?.(id)}

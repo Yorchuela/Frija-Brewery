@@ -15,9 +15,6 @@ final class Inventory extends BaseModel
         'minimum_stock',
     ];
 
-    /**
-     * Return inventory for a specific branch and product.
-     */
     public function getByBranchAndProduct(
         int $branchId,
         int $productId
@@ -34,9 +31,6 @@ final class Inventory extends BaseModel
         return $row === false ? null : $row;
     }
 
-    /**
-     * Return all inventory records for a branch.
-     */
     public function getByBranch(int $branchId): array
     {
         $statement = $this->pdo->prepare(
@@ -51,10 +45,6 @@ final class Inventory extends BaseModel
         return $statement->fetchAll();
     }
 
-    /**
-     * Inventory records cannot be created through generic CRUD.
-     * Distributed writes require dedicated operations.
-     */
     public function create(array $data): int
     {
         throw new \ValueError(
@@ -62,9 +52,6 @@ final class Inventory extends BaseModel
         );
     }
 
-    /**
-     * Inventory records cannot be updated through generic CRUD.
-     */
     public function update(int|string $recordId, array $data): string
     {
         throw new \ValueError(
@@ -72,9 +59,6 @@ final class Inventory extends BaseModel
         );
     }
 
-    /**
-     * Inventory records cannot be deleted through generic CRUD.
-     */
     public function delete(int|string $recordId): bool
     {
         throw new \ValueError(

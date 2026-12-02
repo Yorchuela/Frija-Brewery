@@ -14,10 +14,6 @@ final class Category extends BaseModel
         'status',
     ];
 
-    /**
-     * Products reference categories, so a category is never removed:
-     * DELETE marks it INACTIVE.
-     */
     public function delete(int|string $recordId): bool
     {
         return $this->update($recordId, [

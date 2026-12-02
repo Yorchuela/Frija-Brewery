@@ -23,7 +23,6 @@ final class UserSchema
 
     public static function validate(array $data, bool $partial = false): void
     {
-        // Required fields
         BaseSchema::validateString(
             $data,
             'first_name',
@@ -56,7 +55,6 @@ final class UserSchema
             partial: $partial
         );
 
-        // Optional fields
         BaseSchema::validateString(
             $data,
             'maternal_last_name',
@@ -78,21 +76,18 @@ final class UserSchema
             partial: $partial
         );
 
-        // Email format
         if (array_key_exists('email', $data)) {
             if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
                 throw new ValueError('email must be a valid email address');
             }
         }
 
-        // Password length
         if (array_key_exists('password', $data)) {
             if (strlen($data['password']) < 8) {
                 throw new ValueError('password must be at least 8 characters');
             }
         }
 
-        // Enum fields are optional because the database has defaults
         if (array_key_exists('role', $data)) {
             BaseSchema::validateEnum($data, 'role', self::ROLES);
         }

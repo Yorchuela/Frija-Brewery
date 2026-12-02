@@ -6,12 +6,6 @@ namespace Apicore\Controllers;
 use Apicore\Models\Category;
 use Apicore\Schemas\CategorySchema;
 
-/**
- * Categories: any authenticated user can read them, only ADMIN can write.
- *
- * DELETE does not remove the row (products reference it): Category::delete()
- * marks it INACTIVE.
- */
 final class CategoryController extends BaseController
 {
     use AdminWritesOnly;

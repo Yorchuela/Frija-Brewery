@@ -14,7 +14,6 @@ final class RouterRegistry
         sort($files);
 
         foreach ($files as $file) {
-            // Skip the registry itself.
             if (basename($file) === 'RouterRegistry.php') {
                 continue;
             }

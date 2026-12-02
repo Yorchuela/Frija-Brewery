@@ -17,12 +17,11 @@ interface Producto {
   id: number;
   nombre: string;
   unidad: string;
-  centavos: number; // precio de venta en centavos (sin errores de float)
-  imagen: string | null; // URL externa, o null para el icono de cerveza
-  existencias: number | null; // stock en la sucursal del vendedor; null = desconocido
+  centavos: number;
+  imagen: string | null;
+  existencias: number | null;
 }
 
-/** Sin existencias en la sucursal del vendedor (si no se pudo saber, no se marca). */
 const estaAgotado = (p: Producto) => p.existencias !== null && p.existencias <= 0;
 
 interface ItemCarrito {
@@ -43,11 +42,8 @@ const METODOS_PAGO: { valor: MetodoPago; etiqueta: string }[] = [
   { valor: "TRANSFER", etiqueta: "Transferencia" },
 ];
 
-// Mismo IVA y mismo redondeo que SaleCalculator en la API: si el total no
-// coincide al centavo con el suyo, la API rechaza el pago.
 const IVA_PORCENTAJE = 16;
 
-/** "35.00" (DECIMAL de la API) -> 3500 */
 const aCentavos = (valor: string) => Math.round(Number(valor) * 100);
 
 const formatoMoneda = (centavos: number) =>
@@ -56,17 +52,11 @@ const formatoMoneda = (centavos: number) =>
     currency: "MXN",
   });
 
-// sale_details.quantity es SMALLINT UNSIGNED: la API no acepta más por producto.
 const MAX_CANTIDAD = 65535;
 
 const limitarCantidad = (valor: number) =>
   Math.min(MAX_CANTIDAD, Math.max(1, Math.trunc(valor)));
 
-/**
- * Cantidad editable a mano. Mientras se escribe se guarda el texto tal cual
- * (puede quedar vacío un momento); al salir del campo o con Enter se fija
- * un número válido entre 1 y MAX_CANTIDAD.
- */
 function CampoCantidad({
   cantidad,
   nombre,
@@ -76,7 +66,6 @@ function CampoCantidad({
   nombre: string;
   onCambio: (cantidad: number) => void;
 }) {
-  // null = no se está editando: se muestra la cantidad del carrito
   const [borrador, setBorrador] = useState<string | null>(null);
 
   const confirmar = () => {
@@ -95,7 +84,6 @@ function CampoCantidad({
       value={borrador ?? String(cantidad)}
       onFocus={(e) => e.target.select()}
       onChange={(e) => {
-        // Solo dígitos; el total se actualiza mientras se escribe
         const texto = e.target.value.replace(/\D/g, "").slice(0, 5);
         setBorrador(texto);
         if (texto !== "" && Number(texto) > 0) onCambio(Number(texto));
@@ -109,7 +97,6 @@ function CampoCantidad({
   );
 }
 
-/** Mensajes de la API traducidos para el vendedor. */
 function mensajeVenta(error: string): string {
   let m = error.match(
     /^Insufficient stock for (.+): (\d+) available, (\d+) requested$/
@@ -139,10 +126,6 @@ function mensajeVenta(error: string): string {
 }
 
 /* ICONOS */
-/**
- * Imagen del producto (URL externa). Sin imagen, o si el enlace no carga,
- * muestra el icono de cerveza con las mismas medidas.
- */
 function ImagenProducto({
   url,
   nombre,
@@ -159,7 +142,6 @@ function ImagenProducto({
   }
 
   return (
-    // Imagen de cualquier dominio: <img> en vez de next/image
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={url}
@@ -225,7 +207,6 @@ export default function NuevaVentaPage() {
   const [error, setError] = useState("");
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
-  // "" = público general (la venta se guarda con customer_id null)
   const [clienteId, setClienteId] = useState("");
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("CASH");
   const [enviando, setEnviando] = useState(false);
@@ -233,7 +214,6 @@ export default function NuevaVentaPage() {
     null
   );
 
-  // Clientes activos (GET /customers). Si fallan, se puede vender a público general.
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -265,7 +245,6 @@ export default function NuevaVentaPage() {
     return () => controller.abort();
   }, []);
 
-  // Productos reales de la base (GET /products); solo los activos se venden.
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -276,9 +255,6 @@ export default function NuevaVentaPage() {
     const controller = new AbortController();
     const { signal } = controller;
 
-    // Existencias de la sucursal del vendedor: su cuenta (GET /users/{id}) dice
-    // cuál es, y GET /inventory/branch/{id} trae el stock de cada producto.
-    // Si algo falla, null = no se sabe (no se marca nada como agotado).
     const usuarioId = decodeToken(token)?.sub;
     const existenciasSucursal: Promise<Map<number, number> | null> = usuarioId
       ? apiGet<{ branch_id: number | null }>(`/users/${usuarioId}`, token, signal)
@@ -307,10 +283,8 @@ export default function NuevaVentaPage() {
               id: p.product_id,
               nombre: p.name,
               unidad: `${p.presentation} · ${p.content_ml} ml`,
-              // DECIMAL llega como string ("35.00") para no perder precisión
               centavos: aCentavos(p.sale_price),
               imagen: p.image_url || null,
-              // Sin fila de inventario en la sucursal = 0 (nunca lo ha tenido)
               existencias: stock === null ? null : (stock.get(p.product_id) ?? 0),
             }))
         );
@@ -364,7 +338,6 @@ export default function NuevaVentaPage() {
     setCarrito((prev) => prev.filter((i) => i.producto.id !== id));
   };
 
-  // Todo en centavos enteros, con el redondeo de SaleCalculator::totals()
   const { subtotal, iva, total } = useMemo(() => {
     const sub = carrito.reduce(
       (acc, i) => acc + i.producto.centavos * i.cantidad,
@@ -387,7 +360,6 @@ export default function NuevaVentaPage() {
     setAviso(null);
 
     try {
-      // Precios, IVA, sucursal y vendedor los pone la API; aquí solo qué y cómo se paga
       const respuesta = await fetch(`${API_URL}/sales`, {
         method: "POST",
         headers: authHeaders(token),
@@ -483,7 +455,6 @@ export default function NuevaVentaPage() {
                   key={producto.id}
                   type="button"
                   onClick={() => agregarProducto(producto)}
-                  // Agotado en la sucursal: la API rechazaría la venta
                   disabled={agotado}
                   aria-label={agotado ? `${producto.nombre} (agotado)` : undefined}
                   className={`group relative h-36 rounded-sm p-3 flex flex-col items-center justify-between text-center transition-colors ${
@@ -529,7 +500,6 @@ export default function NuevaVentaPage() {
                 Carrito de compra
               </div>
 
-              {/* Encabezados */}
               <div className="grid grid-cols-[1fr_90px_70px_24px] gap-2 px-4 pt-2 text-[10px] text-gray-700">
                 <span className="pl-12">Producto</span>
                 <span className="text-center">Cantidad</span>
@@ -537,7 +507,6 @@ export default function NuevaVentaPage() {
                 <span />
               </div>
 
-              {/* Items */}
               <ul className="flex-1 flex flex-col gap-2 p-3">
                 {carrito.length === 0 && (
                   <li className="text-center text-xs text-gray-600 mt-6">
@@ -606,7 +575,6 @@ export default function NuevaVentaPage() {
                 ))}
               </ul>
 
-              {/* Totales */}
               <div className="px-4 pb-3 text-right text-[10px] text-gray-700 leading-snug">
                 <p className="flex justify-end gap-6">
                   <span>Subtotal:</span>
@@ -622,7 +590,6 @@ export default function NuevaVentaPage() {
                 </p>
               </div>
 
-              {/* Cliente */}
               <div className="mx-3 mb-3 bg-[#c9c9c1] rounded-md px-3 py-2 flex items-center gap-2">
                 <IconoUsuario className="w-5 h-5" />
                 <label htmlFor="cliente" className="text-[10px] italic">
@@ -643,7 +610,6 @@ export default function NuevaVentaPage() {
                 </select>
               </div>
 
-              {/* Método de pago: se paga el total completo al vender */}
               <div className="mx-3 mb-3 bg-[#c9c9c1] rounded-md px-3 py-2 flex items-center gap-2">
                 <label htmlFor="metodo-pago" className="text-[10px] italic">
                   Pago

@@ -16,10 +16,6 @@ final class Branch extends BaseModel
         'status',
     ];
 
-    /**
-     * Users, inventory, sales and shipments reference branches, so a branch
-     * is never removed: DELETE marks it INACTIVE.
-     */
     public function delete(int|string $recordId): bool
     {
         return $this->update($recordId, [

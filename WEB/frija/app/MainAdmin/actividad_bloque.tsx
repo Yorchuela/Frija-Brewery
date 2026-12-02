@@ -1,13 +1,10 @@
-// Un bloque de "Actividad Reciente".
-// Recibe los datos de una sola actividad y dibuja el mismo diseño que tenías.
-
 export type Actividad = {
   id: number | string;
-  nombre: string; // Ej. "Venta #5 registrada"
-  etiquetaPersona?: string; // "Cliente" (por defecto) o "Proveedor"
-  persona: string; // Ej. "Jorge Sanchez Diaz"
-  sucursal?: string | null; // Las importaciones no tienen sucursal
-  hora: string; // Ej. "hace 25 minutos"
+  nombre: string;
+  etiquetaPersona?: string;
+  persona: string;
+  sucursal?: string | null;
+  hora: string;
 };
 
 export default function BloqueActividad({

@@ -5,7 +5,6 @@ import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 import RoleGuard from "../components/RoleGuard";
 
-// Este layout envuelve todas las páginas dentro de /MainAdmin (la sesión iniciada).
 const SECCIONES = [
 { href: "/MainManager", titulo: "Inicio" },
 { href: "/MainManager/Sales", titulo: "Ventas" },
@@ -25,7 +24,6 @@ export default function MainManagerLayout({
   children: React.ReactNode;
 }) {
   return (
-    // Solo el rol ADMIN puede abrir este panel.
     <RoleGuard roles={["MANAGER"]}>
       {/* FONDO GLOBAL */}
       <div
@@ -55,7 +53,6 @@ export default function MainManagerLayout({
       >
         {/* INFORMACIÓN DE SESIÓN */}
 
-
         {/* NAVEGACIÓN */}
                 <nav className="flex min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
           {SECCIONES.map((s, i) => (
@@ -83,14 +80,6 @@ export default function MainManagerLayout({
 
         {/* LOGO INFERIOR */}
         <div className="mt-auto flex min-h-16 items-center justify-center border-t border-white/10 pt-5">
-          {/* LOGO: DESCOMENTAR PARA MOSTRAR */}
-          {/*
-          <img
-            src="/Images/logo_gral.png"
-            alt="Logo Frija"
-            className="w-36 min-w-36 object-contain opacity-0 transition-opacity duration-200 group-hover:opacity-80"
-          />
-          */}
         </div>
       </aside>
 

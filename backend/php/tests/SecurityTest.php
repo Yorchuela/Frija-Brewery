@@ -6,7 +6,6 @@ namespace Apicore\Tests;
 use Apicore\Core\Security;
 use Apicore\Core\UnauthorizedError;
 
-/** Security: PBKDF2 hashing, base64url and HS256 signing. */
 final class SecurityTest extends TestCase
 {
     public function testHashRoundTrips(): void

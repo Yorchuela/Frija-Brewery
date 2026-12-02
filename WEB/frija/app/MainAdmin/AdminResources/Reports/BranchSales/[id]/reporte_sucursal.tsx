@@ -11,6 +11,5 @@ export default function ReporteSucursal() {
     return <p className="text-sm text-red-400">Sucursal no válida.</p>;
   }
 
-  // key: al cambiar de sucursal el reporte vuelve a la semana actual
   return <ReporteConHistorial key={branchId} branchId={branchId} />;
 }

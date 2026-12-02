@@ -7,7 +7,6 @@ use Apicore\Core\Request;
 use Apicore\Core\Response;
 use Apicore\Core\Router;
 
-/** Router: route matching, path parameters, Allow header and 404/405. */
 final class RouterTest extends TestCase
 {
     private function router(): Router
@@ -66,7 +65,6 @@ final class RouterTest extends TestCase
     }
 }
 
-/** Controller stand-in: the router only needs the class name and close(). */
 final class RouterTestController
 {
     public function close(): void

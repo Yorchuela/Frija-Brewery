@@ -15,13 +15,8 @@ import {
 import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 
-// GET /products ahora también devuelve la URL de la imagen guardada en la base.
-// Cuando agregues `image_url` a ProductoAPI en "@/lib/api", puedes quitar esto.
 type ProductoConImagen = ProductoAPI & { image_url?: string | null };
 
-// Producto listo para mostrar. GET /products devuelve otros nombres
-// (product_id, sale_price, brand_id, category_id...): se traducen al cargar,
-// y la marca y la categoría ya van con su nombre en vez del id.
 interface Producto {
   id: number;
   name: string;
@@ -31,11 +26,9 @@ interface Producto {
   presentation: string;
   contentMl: number;
   alcohol: string;
-  // URL de la imagen que viene de la base de datos (puede no tener).
   imagenUrl: string | null;
 }
 
-// Respaldo: la imagen local vive en public/<nombre_producto>.png
 const imagenLocal = (producto: Producto) =>
   `/${encodeURIComponent(producto.name)}.png`;
 
@@ -49,7 +42,6 @@ function ImagenProducto({
   producto: Producto;
   className?: string;
 }) {
-  // Cuántas fuentes han fallado: primero la URL de la base, luego la local.
   const [fallos, setFallos] = useState(0);
 
   const fuentes = [producto.imagenUrl, imagenLocal(producto)].filter(
@@ -105,7 +97,6 @@ export default function CatalogoClientePage() {
     const controller = new AbortController();
     const { signal } = controller;
 
-    // Productos más marcas y categorías para mostrar nombres en vez de ids.
     Promise.all([
       apiGet<ProductoConImagen[]>("/products", token, signal),
       apiGet<MarcaAPI[]>("/brands", token, signal),
@@ -119,7 +110,6 @@ export default function CatalogoClientePage() {
 
         setProductos(
           lista
-            // El cliente solo ve lo que está a la venta.
             .filter((p) => p.status === "ACTIVE")
             .map((p) => ({
               id: p.product_id,
@@ -149,7 +139,6 @@ export default function CatalogoClientePage() {
     return () => controller.abort();
   }, [router]);
 
-  // Cerrar el detalle con Escape.
   useEffect(() => {
     if (!seleccionado) return;
     const alPresionar = (e: KeyboardEvent) => {

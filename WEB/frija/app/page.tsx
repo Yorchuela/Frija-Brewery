@@ -23,7 +23,6 @@ interface LoginResponse {
   error?: string;
 }
 
-// Traduce los errores de la API a mensajes para el usuario.
 function mensajeDeError(status: number, error?: string): string {
   if (status === 401) return "Correo o contraseña incorrectos.";
   if (status === 429) return "Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.";
@@ -40,7 +39,6 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Si ya hay una sesión válida, ir directo al panel que le corresponde.
   useEffect(() => {
     const destino = rutaPorRol(getRole());
     if (destino) {
@@ -86,7 +84,6 @@ export default function Home() {
         throw new Error(mensajeDeError(response.status, result.error));
       }
 
-      // El rol viene dentro del token (JWT).
       const destino = rutaPorRol(decodeToken(result.data.token)?.role);
 
       if (!destino) {
@@ -97,10 +94,7 @@ export default function Home() {
 
       saveSession(result.data.token, result.data.expires_at);
       router.push(destino);
-
     } catch (error) {
-      // El error se muestra en el formulario; no se registra en consola
-      // para que un intento fallido no aparezca como "Issue" en Next.js.
       setMessage(
         error instanceof Error
           ? error.message

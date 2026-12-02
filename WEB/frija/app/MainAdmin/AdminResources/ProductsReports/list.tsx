@@ -8,7 +8,6 @@ export type ReporteProducto = {
   presentacion: string;
   contenidoMl: number;
   precio: number;
-  // ACTIVE, INACTIVE o DISCONTINUED
   estado: string;
   unidades: number;
   ingresos: number;
@@ -26,7 +25,6 @@ const moneda = new Intl.NumberFormat("es-MX", {
 const entero = new Intl.NumberFormat("es-MX");
 
 interface Props extends ReporteProducto {
-  // Mayor ingreso de la lista visible, para dibujar la barra proporcional.
   maxIngresos: number;
 }
 
@@ -55,7 +53,6 @@ export default function ReporteProductoBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* COLUMNA: Producto + Estado */}
       <td className="py-3.5 px-6">
         <div className="flex flex-col">
           <span className="text-sm font-medium text-gray-100">{nombre}</span>
@@ -83,7 +80,6 @@ export default function ReporteProductoBloque({
         {entero.format(unidades)}
       </td>
 
-      {/* COLUMNA: Ingresos + barra proporcional */}
       <td className="py-3.5 px-6 text-right">
         <span
           className={`text-sm font-medium tabular-nums ${

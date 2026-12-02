@@ -78,7 +78,6 @@ final class ImportRouter
             }
         );
 
-        // PATCH only: import updates have specific business rules.
         $router->addRoute(
             'PATCH',
             $item,

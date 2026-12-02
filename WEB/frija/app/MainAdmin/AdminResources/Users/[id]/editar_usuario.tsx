@@ -6,12 +6,10 @@ import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SucursalAPI } from "@/lib/api";
 
-// Roles que trabajan en una sucursal: su panel la necesita para mostrar datos.
 const ROLES_CON_SUCURSAL = ["MANAGER", "INVENTORY", "SALES"];
 
 const LISTA = "/MainAdmin/AdminResources/Users";
 
-// Valores del enum `role` en la base, con su nombre en pantalla.
 const ROLES: { valor: string; etiqueta: string }[] = [
   { valor: "ADMIN", etiqueta: "Administrador" },
   { valor: "MANAGER", etiqueta: "Gerente" },
@@ -47,10 +45,9 @@ interface Formulario {
   password: string;
   role: string;
   status: string;
-  sucursal: string; // branch_id como texto; "" = sin sucursal
+  sucursal: string;
 }
 
-// Mensajes de la API traducidos para el usuario.
 const MENSAJES_API: Record<string, string> = {
   "Email already exists": "Ese correo ya está registrado en otra cuenta.",
   "email must be a valid email address": "El correo no tiene un formato válido.",
@@ -95,7 +92,6 @@ export default function EditarUsuario() {
     texto: string;
   } | null>(null);
 
-  // Cargar los datos actuales del usuario.
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -153,7 +149,6 @@ export default function EditarUsuario() {
     return () => controller.abort();
   }, [id, router]);
 
-  // Sucursales para el selector (si falla, el selector queda vacío)
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -200,8 +195,6 @@ export default function EditarUsuario() {
       return;
     }
 
-    // Los campos opcionales vacíos se guardan como NULL.
-    // La contraseña solo se envía si se escribió una nueva.
     const datos: Record<string, string | number | null> = {
       first_name: form.first_name.trim(),
       paternal_last_name: form.paternal_last_name.trim(),
@@ -210,7 +203,6 @@ export default function EditarUsuario() {
       phone: form.phone.trim() || null,
       role: form.role,
       status: form.status,
-      // Admin y Cliente no trabajan en una sucursal
       branch_id: conSucursal ? Number(form.sucursal) : null,
     };
     if (form.password) {
@@ -239,8 +231,6 @@ export default function EditarUsuario() {
         throw new Error(traducirError(resultado.error));
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: si el
-      // botón se queda en "Guardando...", aparece congelado al reabrirla.
       setEnviando(false);
       router.push(LISTA);
     } catch (err) {
@@ -262,9 +252,7 @@ export default function EditarUsuario() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      {/* Ventana flotante */}
       <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
-        {/* Encabezado */}
         <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
@@ -287,7 +275,6 @@ export default function EditarUsuario() {
           </button>
         </div>
 
-        {/* Contenido desplazable */}
         <div className="overflow-y-auto flex-1">
           {cargando ? (
             <p className="p-8 text-sm text-gray-400">Cargando usuario...</p>
@@ -472,7 +459,6 @@ export default function EditarUsuario() {
                     </select>
                   </div>
 
-                  {/* SUCURSAL: solo para roles que trabajan en una */}
                   {ROLES_CON_SUCURSAL.includes(form.role) && (
                     <div>
                       <label htmlFor="sucursal" className={estiloLabel}>

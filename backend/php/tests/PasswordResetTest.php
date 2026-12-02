@@ -8,7 +8,6 @@ use Apicore\Core\UnauthorizedError;
 use Apicore\Services\PasswordResetService;
 use Apicore\Services\ResendMailer;
 
-/** Password recovery: codes and reset tokens (no database, no email). */
 final class PasswordResetTest extends TestCase
 {
     private const SECRET = 'secreto-de-prueba-con-al-menos-32-caracteres';
@@ -47,7 +46,6 @@ final class PasswordResetTest extends TestCase
         $code = self::service()->codeFor(7, self::HASH, self::NOW);
 
         $this->assertFalse(self::service()->checkCode(8, self::HASH, $code, self::NOW));
-        // After the password changes, old codes stop working
         $this->assertFalse(self::service()->checkCode(7, 'otro-hash', $code, self::NOW));
         $other = new PasswordResetService(str_repeat('x', 40));
         $this->assertFalse($other->checkCode(7, self::HASH, $code, self::NOW));
@@ -67,7 +65,6 @@ final class PasswordResetTest extends TestCase
 
         $service->checkToken($token, 7, self::HASH, self::NOW + 60);
 
-        // Once the password changed, the same token is rejected
         $this->assertThrows(
             UnauthorizedError::class,
             static fn () => $service->checkToken($token, 7, 'nuevo-hash', self::NOW + 60),

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -48,7 +47,6 @@ export default function AgregarUsuarioPage() {
 
   const [sucursales, setSucursales] = useState<SucursalAPI[]>([]);
 
-  // Sucursales activas para el selector
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -130,14 +128,11 @@ export default function AgregarUsuarioPage() {
         return;
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: se deja
-      // limpia para que al abrirla otra vez no muestre el aviso anterior.
       setFeedback(null);
       setForm(VACIO);
 
       router.push(LISTA);
       router.refresh();
-
     } catch {
       setFeedback({
         tipo: "error",
@@ -152,10 +147,8 @@ export default function AgregarUsuarioPage() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
 
-      {/* Ventana flotante */}
       <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
 
-        {/* Encabezado */}
         <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
 
           <div className="flex items-center gap-3">
@@ -188,7 +181,6 @@ export default function AgregarUsuarioPage() {
 
         </div>
 
-        {/* Contenido desplazable */}
         <div className="overflow-y-auto flex-1">
 
           <form
@@ -205,7 +197,6 @@ export default function AgregarUsuarioPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-                {/* Nombre */}
                 <div className="md:col-span-2">
 
                   <label
@@ -233,7 +224,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Apellido paterno */}
                 <div>
 
                   <label
@@ -260,7 +250,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Apellido materno */}
                 <div>
 
                   <label
@@ -300,7 +289,6 @@ export default function AgregarUsuarioPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-                {/* Correo electrónico */}
                 <div>
 
                   <label
@@ -328,7 +316,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Teléfono */}
                 <div>
 
                   <label
@@ -354,7 +341,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Contraseña */}
                 <div>
 
                   <label
@@ -387,7 +373,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Rol */}
                 <div>
 
                   <label
@@ -431,7 +416,6 @@ export default function AgregarUsuarioPage() {
 
                 </div>
 
-                {/* Sucursal: solo para roles que trabajan en una */}
                 {ROLES_CON_SUCURSAL.includes(form.rol) && (
                   <div>
                     <label htmlFor="sucursal" className={estiloLabel}>

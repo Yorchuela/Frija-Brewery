@@ -6,11 +6,6 @@ namespace Apicore\Controllers;
 use Apicore\Models\Branch;
 use Apicore\Schemas\BranchSchema;
 
-/**
- * Branches: any authenticated user can read them, only ADMIN can write.
- *
- * DELETE does not remove the row: Branch::delete() marks it INACTIVE.
- */
 final class BranchController extends BaseController
 {
     use AdminWritesOnly;

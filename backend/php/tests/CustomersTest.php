@@ -9,7 +9,6 @@ use Apicore\Schemas\CustomerSchema;
 use ReflectionClass;
 use ValueError;
 
-/** Customers: payload validation and role rules (no database). */
 final class CustomersTest extends TestCase
 {
     private static function valid(array $override = []): array
@@ -56,7 +55,6 @@ final class CustomersTest extends TestCase
         $this->assertSame('password must be at least 8 characters', $error->getMessage());
     }
 
-    /** Calls the private CustomerController::clean. */
     private static function clean(array $data): array
     {
         $method = new \ReflectionMethod(CustomerController::class, 'clean');
@@ -80,7 +78,6 @@ final class CustomersTest extends TestCase
         $this->assertSame('status must be "ACTIVE" or "SUSPENDED" or "BLOCKED"', $error->getMessage());
     }
 
-    /** Calls the private rule CustomerController::authorizeStatusChange. */
     private static function changeStatus(string $role, string $current, string $new): void
     {
         $method = new \ReflectionMethod(CustomerController::class, 'authorizeStatusChange');
@@ -165,7 +162,6 @@ final class CustomersTest extends TestCase
 
     private static function controllerAs(string $role): CustomerController
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass(CustomerController::class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 99, 'role' => $role];
         return $controller;

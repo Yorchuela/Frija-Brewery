@@ -1,4 +1,3 @@
-// Sin sucursal elegida: el menú de la izquierda lista las sucursales.
 export default function VentasPorSucursalPage() {
   return (
     <div className="w-full">

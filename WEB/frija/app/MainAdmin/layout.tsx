@@ -4,14 +4,12 @@ import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 import RoleGuard from "../components/RoleGuard";
 
-// Este layout envuelve todas las páginas dentro de /MainAdmin (la sesión iniciada).
 export default function MainAdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    // Solo el rol ADMIN puede abrir este panel.
     <RoleGuard roles={["ADMIN"]}>
       {/* FONDO GLOBAL */}
       <div
@@ -78,7 +76,6 @@ export default function MainAdminLayout({
             </span>
           </Link>
 
-          {/* CERRAR SESIÓN: se mantiene el LogoutButton original (la lógica de cierre de sesión no se toca) */}
           <div className="flex h-12 min-w-[224px] items-center gap-4 rounded-xl px-4 text-sm font-medium text-red-400/80 transition-colors hover:bg-red-500/10 hover:text-red-400">
             <span
               aria-hidden
@@ -94,14 +91,6 @@ export default function MainAdminLayout({
 
         {/* LOGO INFERIOR */}
         <div className="mt-auto flex min-h-16 items-center justify-center border-t border-white/10 pt-5">
-          {/* LOGO: DESCOMENTAR PARA MOSTRAR */}
-          {/*
-          <img
-            src="/Images/logo_gral.png"
-            alt="Logo Frija"
-            className="w-36 min-w-36 object-contain opacity-0 transition-opacity duration-200 group-hover:opacity-80"
-          />
-          */}
         </div>
       </aside>
 
@@ -151,7 +140,6 @@ export default function MainAdminLayout({
           </div>
         </div>
 
-        {/* LOGO SUPERIOR: DESCOMENTAR PARA MOSTRAR */}
       </header>
 
       {/* CONTENIDO PRINCIPAL */}

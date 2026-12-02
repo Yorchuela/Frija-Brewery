@@ -7,12 +7,6 @@ use Apicore\Models\Product;
 use Apicore\Schemas\ProductSchema;
 use ValueError;
 
-/**
- * Products: any authenticated user can read them, only ADMIN can write.
- *
- * DELETE does not remove the row (sales and inventory reference it):
- * Product::delete() marks it INACTIVE.
- */
 final class ProductController extends BaseController
 {
     use AdminWritesOnly;
@@ -21,10 +15,6 @@ final class ProductController extends BaseController
     protected const SCHEMA = ProductSchema::class;
     protected const WRITE_FORBIDDEN_MESSAGE = 'Only ADMIN can modify products';
 
-    /**
-     * Reject a brand or category that does not exist before writing, so the
-     * client gets a clear 400 instead of a foreign key error.
-     */
     public function prepare(
         array $data,
         int|string|null $recordId = null,
@@ -39,7 +29,6 @@ final class ProductController extends BaseController
             }
         }
 
-        // Sin imagen se guarda NULL; con imagen, sin espacios alrededor
         if (array_key_exists('image_url', $data)) {
             $url = trim((string) ($data['image_url'] ?? ''));
             $data['image_url'] = $url === '' ? null : $url;

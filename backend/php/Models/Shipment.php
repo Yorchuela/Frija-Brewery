@@ -5,12 +5,6 @@ namespace Apicore\Models;
 
 use ValueError;
 
-/**
- * Shipments: header (shipments) and products (shipment_details).
- *
- * Reads join the customer and the branch so the client gets names, not ids.
- * The only write is cancel(): a shipment is never edited or deleted.
- */
 final class Shipment extends BaseModel
 {
     protected const TABLE_NAME = 'shipments';
@@ -25,7 +19,6 @@ final class Shipment extends BaseModel
         'status',
     ];
 
-    /** Statuses that can still be cancelled: the shipment has not left yet. */
     public const CANCELLABLE = ['PENDING', 'PREPARING'];
 
     private const SELECT_SHIPMENT =
@@ -37,11 +30,6 @@ final class Shipment extends BaseModel
          JOIN users c ON c.user_id = s.customer_id
          JOIN branches b ON b.branch_id = s.branch_id";
 
-    /**
-     * Shipments, newest first. With $branchId, only that branch's shipments.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listShipments(?int $branchId, ?int $page = null, ?int $size = null): array
     {
         $sql = self::SELECT_SHIPMENT;
@@ -64,11 +52,6 @@ final class Shipment extends BaseModel
         return $statement->fetchAll();
     }
 
-    /**
-     * One shipment with its products, or null if it does not exist.
-     *
-     * @return array<string, mixed>|null
-     */
     public function findShipment(int $shipmentId): ?array
     {
         $statement = $this->pdo->prepare(self::SELECT_SHIPMENT . ' WHERE s.shipment_id = ?');
@@ -92,13 +75,11 @@ final class Shipment extends BaseModel
         return $shipment;
     }
 
-    /** Branch of an active seller, or null when they have none. */
     public function sellerBranch(int $userId): ?int
     {
         return $this->staffBranch($userId, 'SALES');
     }
 
-    /** Branch of an active user with that role, or null when they have none. */
     public function staffBranch(int $userId, string $role): ?int
     {
         $statement = $this->pdo->prepare(
@@ -110,13 +91,6 @@ final class Shipment extends BaseModel
         return $branchId === false || $branchId === null ? null : (int) $branchId;
     }
 
-    /**
-     * Cancel a shipment that has not left yet.
-     *
-     * The row is locked while its status is checked, so two people cannot
-     * cancel and ship it at the same time. With $branchId, a shipment of
-     * another branch answers NOT_FOUND (its existence is not revealed).
-     */
     public function cancel(int $shipmentId, ?int $branchId): string
     {
         return $this->transaction(function () use ($shipmentId, $branchId): string {

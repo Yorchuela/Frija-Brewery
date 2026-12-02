@@ -7,14 +7,10 @@ use Apicore\Controllers\ReportController;
 use Apicore\Core\Response;
 use Apicore\Core\Router;
 
-/**
- * Report routes (GET only, ADMIN only).
- */
 final class ReportRouter
 {
     public static function register(Router $router): void
     {
-        // Ventas por día (?from y ?to obligatorios; ?branch_id opcional)
         $router->addRoute(
             'GET',
             '/reports/daily-sales',
@@ -25,7 +21,6 @@ final class ReportRouter
             ]),
         );
 
-        // Unidades e ingresos por producto (?from, ?to y ?branch_id opcionales)
         $router->addRoute(
             'GET',
             '/reports/products-sales',

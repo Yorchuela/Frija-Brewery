@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import ReporteSucursal from "./reporte_sucursal";
 
-// El id de la sucursal solo se conoce al pedir la página: con cacheComponents,
-// quien lo lee (useParams) tiene que ir dentro de un Suspense.
 export default function VentasSucursalPage() {
   return (
     <Suspense

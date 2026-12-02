@@ -7,7 +7,6 @@ use Apicore\Core\Security;
 use Apicore\Core\UnauthorizedError;
 use Apicore\Services\TokenService;
 
-/** TokenService: claims, login response shape and rejection without a database. */
 final class TokenServiceTest extends TestCase
 {
     public function testPayloadCarriesTheExpectedClaims(): void

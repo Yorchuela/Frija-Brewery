@@ -4,11 +4,10 @@ export type Usuario = {
   id: number;
   nombre: string;
   email: string;
-  rol: string; // valor de la base: ADMIN, SALES, CUSTOMER...
-  estado: string; // ACTIVE, SUSPENDED o BLOCKED
+  rol: string;
+  estado: string;
 };
 
-// Roles de users.role con su nombre en pantalla.
 export const ROLES: Record<string, string> = {
   ADMIN: "Administrador",
   MANAGER: "Gerente",
@@ -17,7 +16,6 @@ export const ROLES: Record<string, string> = {
   CUSTOMER: "Cliente",
 };
 
-// Estados que no son ACTIVE, con su nombre en pantalla.
 const ESTADOS_INACTIVOS: Record<string, string> = {
   SUSPENDED: "Suspendido",
   BLOCKED: "Bloqueado",
@@ -27,7 +25,6 @@ interface UsuarioBloqueProps extends Usuario {
   onModificar?: (id: number) => void;
 }
 
-/** Una fila con el mismo diseño que Marcas y Categorías. */
 export default function UsuarioBloque({
   id,
   nombre,
@@ -47,7 +44,6 @@ export default function UsuarioBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* IZQUIERDA: Número de usuario + Nombre + Rol y correo + Estado */}
       <div className="flex items-center gap-4 min-w-0">
         <div
           title={`Usuario #${id}`}
@@ -73,13 +69,11 @@ export default function UsuarioBloque({
         )}
       </div>
 
-      {/* DERECHA: Acción Modificar */}
       <button
         type="button"
         onClick={() => onModificar?.(id)}
         className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-[#d9a441] transition-colors cursor-pointer shrink-0 ml-4"
       >
-        {/* Icono de engrane */}
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"

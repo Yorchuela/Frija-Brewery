@@ -12,7 +12,6 @@ final class CategorySchema
 
     public static function validate(array $data, bool $partial = false): void
     {
-        // required: true rejects an empty value; partial skips absent fields
         BaseSchema::validateString(
             $data,
             'name',

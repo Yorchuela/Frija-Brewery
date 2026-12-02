@@ -12,7 +12,6 @@ use Apicore\Core\UnauthorizedError;
 use RuntimeException;
 use ValueError;
 
-/** Errors: every subclass carries its status and statusOf() maps the rest. */
 final class ErrorsTest extends TestCase
 {
     public function testEachSubclassCarriesItsStatus(): void

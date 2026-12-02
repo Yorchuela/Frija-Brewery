@@ -129,8 +129,6 @@ final class Settings
             '*'
         );
 
-        // Password recovery (optional: without them the API still starts,
-        // and only /auth/forgot-password answers 503)
         $this->RESEND_API_KEY = (string) $get('RESEND_API_KEY', '');
         $this->MAIL_FROM = (string) $get('MAIL_FROM', '');
         $this->PASSWORD_RESET_SECRET = (string) $get('PASSWORD_RESET_SECRET', '');
@@ -190,9 +188,6 @@ final class Settings
         return $number;
     }
 
-    /**
-     * @return array<string, string>
-     */
     private static function readEnvFile(string $path): array
     {
         if (!is_file($path)) {

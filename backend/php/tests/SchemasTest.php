@@ -6,7 +6,6 @@ namespace Apicore\Tests;
 use Apicore\Schemas\BaseSchema;
 use ValueError;
 
-/** BaseSchema: the eleven validators, with the same messages as Python. */
 final class SchemasTest extends TestCase
 {
     public function testEnumAcceptsListedValue(): void

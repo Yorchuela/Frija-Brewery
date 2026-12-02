@@ -17,7 +17,6 @@ import { DatoBarraVenta, GraficoSemanal, TablaProductos, VentaProducto } from ".
 
 export const RUTA_REPORTES = "/MainAdmin/AdminResources/Reports";
 
-/** Contenedor en la columna izquierda del layout de Reportes, bajo el menú. */
 export const ID_PANEL_GRAFICA = "reportes-panel-grafica";
 
 const sinSuscripcion = () => () => {};
@@ -25,14 +24,12 @@ const buscarPanel = () => document.getElementById(ID_PANEL_GRAFICA);
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
-/** Fecha local como "YYYY-MM-DD" (lo que espera la API). */
 const aISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const sumarDias = (d: Date, dias: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias);
 
-/** Lunes de la semana de `d`, a medianoche local. */
 const lunesDe = (d: Date) => sumarDias(d, -((d.getDay() + 6) % 7));
 
 const fechaCorta = (d: Date, conAnio = false) =>
@@ -43,27 +40,21 @@ const fechaCorta = (d: Date, conAnio = false) =>
   });
 
 interface Resultado {
-  clave: string; // a qué semana y sucursal corresponden estos datos
+  clave: string;
   dias: DatoBarraVenta[];
   productos: VentaProducto[];
   sucursal: string | null;
   error: string;
 }
 
-/**
- * Ventas de una semana (lunes a domingo): barras por día y unidades por
- * producto. Sin `branchId`, de todas las sucursales.
- */
 export default function ReporteVentas({
   branchId,
   version = 0,
 }: {
   branchId?: number;
-  // Al cambiar (p. ej. tras cancelar una venta) se vuelven a pedir los datos
   version?: number;
 }) {
   const router = useRouter();
-  // Columna izquierda del layout (no existe en el servidor: ahí vale null)
   const panelGrafica = useSyncExternalStore(sinSuscripcion, buscarPanel, () => null);
   const [lunes, setLunes] = useState(() => lunesDe(new Date()));
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -93,7 +84,6 @@ export default function ReporteVentas({
         : Promise.resolve(null),
     ])
       .then(([dias, productos, sucursal]) => {
-        // La API solo manda los días con ventas: se completan los 7 con 0
         const totalPorDia = new Map(dias.map((d) => [d.date, Number(d.total)]));
         setResultado({
           clave,
@@ -131,7 +121,6 @@ export default function ReporteVentas({
     return () => controller.abort();
   }, [branchId, clave, desde, hasta, lunes, router]);
 
-  // Datos de otra semana o sucursal: todavía se está cargando
   const actual = resultado?.clave === clave ? resultado : null;
   const totalSemana = actual?.dias.reduce((s, d) => s + d.total, 0) ?? 0;
 
@@ -173,8 +162,6 @@ export default function ReporteVentas({
         </p>
       </div>
 
-      {/* PANEL DE LA SEMANA: se dibuja en la columna izquierda, bajo las
-          sucursales (gráfica, selector de semana, total y ventas por producto) */}
       {panelGrafica &&
         createPortal(
           <section aria-label="Ventas de la semana" className="pt-6 border-t border-white/10">

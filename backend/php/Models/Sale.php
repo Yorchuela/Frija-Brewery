@@ -10,12 +10,6 @@ use DateTimeZone;
 use PDOException;
 use ValueError;
 
-/**
- * Sales: header (sales), lines (sale_details) and payments (payments).
- *
- * A sale is written once, already paid, and never edited: register() saves
- * the three tables and discounts the branch inventory in one transaction.
- */
 final class Sale extends BaseModel
 {
     use MirrorsLocalInventory;
@@ -33,15 +27,6 @@ final class Sale extends BaseModel
         'status',
     ];
 
-    /**
-     * Register a paid sale and discount the stock of the seller's branch.
-     *
-     * Everything is checked inside the transaction, with the inventory rows
-     * locked, so two sellers cannot sell the same last units.
-     *
-     * @param array<int, int> $items product_id => quantity (sorted by id)
-     * @param list<array{method: string, cents: int}> $payments
-     */
     public function register(
         int $sellerId,
         ?int $customerId,
@@ -53,8 +38,6 @@ final class Sale extends BaseModel
                 fn (): int => $this->registerInTransaction($sellerId, $customerId, $items, $payments)
             );
         } catch (PDOException $error) {
-            // 1290: a Spider node (nodo_sur / nodo_norte) runs with --read-only.
-            // The transaction was rolled back, so nothing was saved.
             if (($error->errorInfo[1] ?? null) === 1290) {
                 throw new ServiceUnavailableError(
                     'The inventory server of this branch is read-only; the sale was not registered'
@@ -64,10 +47,6 @@ final class Sale extends BaseModel
         }
     }
 
-    /**
-     * @param array<int, int> $items
-     * @param list<array{method: string, cents: int}> $payments
-     */
     private function registerInTransaction(
         int $sellerId,
         ?int $customerId,
@@ -83,7 +62,6 @@ final class Sale extends BaseModel
         $products = $this->activeProducts(array_keys($items));
         $inventory = $this->lockInventory($branchId, $items, $products);
 
-        // Prices come from the database, never from the client
         $lines = [];
         foreach ($items as $productId => $quantity) {
             $lines[] = [SaleCalculator::decimalToCents($products[$productId]['sale_price']), $quantity];
@@ -99,7 +77,6 @@ final class Sale extends BaseModel
             ));
         }
 
-        // 1. Header, already paid
         $insertSale = $this->pdo->prepare(
             'INSERT INTO sales
                 (branch_id, salesperson_id, customer_id, date, subtotal, tax, total, status)
@@ -116,7 +93,6 @@ final class Sale extends BaseModel
         ]);
         $saleId = (int) $this->pdo->lastInsertId();
 
-        // 2. Lines, 3. stock and 4. movement history
         $insertLine = $this->pdo->prepare(
             'INSERT INTO sale_details (sale_id, product_id, quantity, unit_price)
              VALUES (?, ?, ?, ?)'
@@ -144,7 +120,6 @@ final class Sale extends BaseModel
             $insertMovement->execute([$branchId, $productId, 'OUT', $quantity, 'Venta #' . $saleId]);
         }
 
-        // 5. Payments, completed at the moment of the sale
         $insertPayment = $this->pdo->prepare(
             'INSERT INTO payments (sale_id, payment_method, amount, payment_date, status)
              VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)'
@@ -161,12 +136,6 @@ final class Sale extends BaseModel
         return $saleId;
     }
 
-    /**
-     * Sales list, newest first. With $sellerId, only that seller's sales;
-     * with $branchId, only that branch's sales (manager).
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listSales(
         ?int $sellerId,
         ?int $page = null,
@@ -181,7 +150,6 @@ final class Sale extends BaseModel
             $where[] = 's.salesperson_id = ?';
             $params[] = $sellerId;
         }
-        // Manager: only the sales of their branch
         if ($branchId !== null) {
             $where[] = 's.branch_id = ?';
             $params[] = $branchId;
@@ -204,7 +172,6 @@ final class Sale extends BaseModel
             return [];
         }
 
-        // Products of every listed sale in one query, for the history report
         $ids = array_column($sales, 'sale_id');
         $placeholders = implode(', ', array_fill(0, count($ids), '?'));
         $lines = $this->pdo->prepare(
@@ -240,11 +207,6 @@ final class Sale extends BaseModel
         return $sales;
     }
 
-    /**
-     * One sale with its lines and payments, or null if it does not exist.
-     *
-     * @return array<string, mixed>|null
-     */
     public function findSale(int $saleId): ?array
     {
         $statement = $this->pdo->prepare($this->selectSale() . ' WHERE s.sale_id = ?');
@@ -324,13 +286,8 @@ final class Sale extends BaseModel
          LEFT JOIN users c ON c.user_id = s.customer_id
          /*CANCELLED_BY*/";
 
-    /** Whether the cancellation migration ran (null = not checked yet). */
     private ?bool $hasCancellationColumns = null;
 
-    /**
-     * True once database/development/migrations/2026-12-01_sales_cancellation.sql
-     * has been run. Until then sales are listed without cancellation data.
-     */
     private function hasCancellationColumns(): bool
     {
         if ($this->hasCancellationColumns === null) {
@@ -346,7 +303,6 @@ final class Sale extends BaseModel
         return $this->hasCancellationColumns;
     }
 
-    /** SELECT_SALE with the cancellation fields (NULL before the migration). */
     private function selectSale(): string
     {
         if ($this->hasCancellationColumns()) {
@@ -368,12 +324,6 @@ final class Sale extends BaseModel
         );
     }
 
-    /**
-     * Cancel a sale: the stock goes back to the branch, the payments are
-     * cancelled and the reason is kept. All in one transaction.
-     *
-     * Returns NOT_FOUND when the sale does not exist.
-     */
     public function cancel(int $saleId, int $adminId, string $reason): string
     {
         if (!$this->hasCancellationColumns()) {
@@ -387,7 +337,6 @@ final class Sale extends BaseModel
                 fn (): string => $this->cancelInTransaction($saleId, $adminId, $reason)
             );
         } catch (PDOException $error) {
-            // 1290: the Spider node of this branch is read-only; nothing was saved
             if (($error->errorInfo[1] ?? null) === 1290) {
                 throw new ServiceUnavailableError(
                     'The inventory server of this branch is read-only; the sale was not cancelled'
@@ -414,7 +363,6 @@ final class Sale extends BaseModel
 
         $branchId = (int) $sale['branch_id'];
 
-        // Lines grouped by product, in a fixed order so locks never cross
         $lines = $this->pdo->prepare(
             'SELECT product_id, SUM(quantity) AS quantity
              FROM sale_details WHERE sale_id = ?
@@ -448,7 +396,6 @@ final class Sale extends BaseModel
             $inventoryId = $lockStock->fetchColumn();
 
             if ($inventoryId === false) {
-                // The row was removed after the sale: create it with the returned units
                 $idService ??= new \Apicore\Services\InventoryIdService();
                 $insertStock->execute([$idService->next(), $branchId, $productId, $quantity]);
             } else {
@@ -475,13 +422,6 @@ final class Sale extends BaseModel
         return self::UPDATED;
     }
 
-    /**
-     * Shape of a sale in the JSON: decimals as strings (no float rounding)
-     * and the date as ISO 8601 in UTC, which is how new sales are stored.
-     *
-     * @param array<string, mixed> $row
-     * @return array<string, mixed>
-     */
     private static function publicSale(array $row): array
     {
         $date = new DateTimeImmutable((string) $row['date'], new DateTimeZone('UTC'));
@@ -502,7 +442,6 @@ final class Sale extends BaseModel
             'payment_methods' => $row['payment_methods'] === null
                 ? []
                 : explode(',', (string) $row['payment_methods']),
-            // Only set on cancelled sales (null before the cancellation migration)
             'cancellation_reason' => $row['cancellation_reason'] ?? null,
             'cancelled_at' => empty($row['cancelled_at'])
                 ? null
@@ -512,7 +451,6 @@ final class Sale extends BaseModel
         ];
     }
 
-    /** Branch of an active seller; the sale always happens there. */
     private function sellerBranch(int $sellerId): int
     {
         $statement = $this->pdo->prepare(
@@ -549,12 +487,6 @@ final class Sale extends BaseModel
         }
     }
 
-    /**
-     * Name and price of each product; all of them must exist and be ACTIVE.
-     *
-     * @param list<int> $productIds
-     * @return array<int, array{name: string, sale_price: string}>
-     */
     private function activeProducts(array $productIds): array
     {
         $placeholders = implode(', ', array_fill(0, count($productIds), '?'));
@@ -583,13 +515,6 @@ final class Sale extends BaseModel
         return $products;
     }
 
-    /**
-     * Lock the branch stock of each product and check it is enough.
-     *
-     * @param array<int, int> $items product_id => quantity, sorted by id
-     * @param array<int, array<string, mixed>> $products
-     * @return array<int, int> product_id => inventory_id
-     */
     private function lockInventory(int $branchId, array $items, array $products): array
     {
         $statement = $this->pdo->prepare(

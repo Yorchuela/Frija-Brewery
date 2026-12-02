@@ -31,7 +31,6 @@ const VACIO: Formulario = {
   status: "ACTIVE",
 };
 
-// Mensajes de la API traducidos para el usuario.
 const MENSAJES_API: Record<string, string> = {
   "Only ADMIN can modify suppliers":
     "Solo un administrador puede agregar o modificar proveedores.",
@@ -50,7 +49,6 @@ const estiloSeccion =
   "text-xs font-semibold text-[#D9A441] mb-5 uppercase tracking-widest";
 
 interface Props {
-  // Sin id se crea un proveedor nuevo; con id se edita el existente.
   id?: string;
 }
 
@@ -63,7 +61,6 @@ export default function FormularioProveedor({ id }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
-  // Al editar, cargar los datos actuales del proveedor.
   useEffect(() => {
     if (!editando) return;
 
@@ -130,7 +127,6 @@ export default function FormularioProveedor({ id }: Props) {
       return;
     }
 
-    // Los campos opcionales vacíos se guardan como NULL.
     const datos = {
       company_name: form.company_name.trim(),
       contact: form.contact.trim() || null,
@@ -170,8 +166,6 @@ export default function FormularioProveedor({ id }: Props) {
         );
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: sin esto el
-      // botón aparece congelado en "Guardando..." al reabrirla.
       setEnviando(false);
       router.push(LISTA);
     } catch (err) {
@@ -189,9 +183,7 @@ export default function FormularioProveedor({ id }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      {/* Ventana flotante */}
       <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
-        {/* Encabezado */}
         <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
@@ -214,7 +206,6 @@ export default function FormularioProveedor({ id }: Props) {
           </button>
         </div>
 
-        {/* Contenido desplazable */}
         <div className="overflow-y-auto flex-1">
           {errorCarga ? (
             <div className="p-8 flex flex-col items-start gap-4">

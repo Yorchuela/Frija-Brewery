@@ -16,8 +16,6 @@ interface SessionUser {
   role: string;
 }
 
-// Muestra quién inició sesión y protege las páginas de /MainAdmin:
-// sin token válido, regresa al login.
 export default function SessionHeader() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -40,7 +38,6 @@ export default function SessionHeader() {
     })
       .then(async (response) => {
         if (response.status === 401) {
-          // Token revocado o usuario desactivado.
           clearSession();
           router.replace("/");
           return;

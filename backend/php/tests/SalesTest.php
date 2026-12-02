@@ -10,7 +10,6 @@ use Apicore\Services\SaleCalculator;
 use ReflectionClass;
 use ValueError;
 
-/** Sales: money math in cents, payload validation and role rules (no database). */
 final class SalesTest extends TestCase
 {
     // --- SaleCalculator ---
@@ -41,7 +40,6 @@ final class SalesTest extends TestCase
 
     public function testTotalsMatchExistingSales(): void
     {
-        // Sale #1 of the seed: 10 x 32.00 -> 320.00 + 51.20 VAT = 371.20
         $this->assertSame(
             ['subtotal' => 32000, 'tax' => 5120, 'total' => 37120],
             SaleCalculator::totals([[3200, 10]]),
@@ -50,7 +48,6 @@ final class SalesTest extends TestCase
 
     public function testTaxRoundsHalfUp(): void
     {
-        // 0.03 x 16 % = 0.0048 -> 0 cents; 0.04 x 16 % = 0.0064 -> 1 cent
         $this->assertSame(0, SaleCalculator::totals([[3, 1]])['tax']);
         $this->assertSame(1, SaleCalculator::totals([[4, 1]])['tax']);
     }
@@ -80,7 +77,6 @@ final class SalesTest extends TestCase
             ],
         ]));
 
-        // Repeated product merged and sorted by id
         $this->assertSame([3 => 2, 4 => 4], $sale['items']);
         $this->assertSame(
             [['method' => 'CASH', 'cents' => 5000], ['method' => 'CARD', 'cents' => 2424]],
@@ -154,7 +150,6 @@ final class SalesTest extends TestCase
 
     private static function controllerAs(string $role): SaleController
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass(SaleController::class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 99, 'role' => $role];
         return $controller;

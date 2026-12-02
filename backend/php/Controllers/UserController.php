@@ -34,12 +34,8 @@ class UserController extends BaseController
             (string) ($this->authUser['sub'] ?? '');
     }
 
-    /**
-     * ADMIN lists every user; MANAGER only the staff of their branch.
-     */
     public function getAll(?int $page = null, ?int $size = null): array
     {
-        // The manager only sees the staff of their own branch (read only)
         if (($this->authUser['role'] ?? null) === 'MANAGER') {
             return $this->model->listBranchStaff($this->ownBranch());
         }
@@ -51,9 +47,6 @@ class UserController extends BaseController
         return parent::getAll($page, $size);
     }
 
-    /**
-     * Users can read their own account.
-     */
     public function getById(int|string $recordId): ?array
     {
         if (!$this->isPrivileged() && !$this->ownsRecord($recordId)) {
@@ -63,9 +56,6 @@ class UserController extends BaseController
         return parent::getById($recordId);
     }
 
-    /**
-     * Run user updates inside a transaction.
-     */
     public function update(int|string $recordId, array $data): string
     {
         return $this->runUserTransaction(
@@ -73,9 +63,6 @@ class UserController extends BaseController
         );
     }
 
-    /**
-     * Run partial user updates inside a transaction.
-     */
     public function patch(int|string $recordId, array $data): string
     {
         return $this->runUserTransaction(
@@ -83,9 +70,6 @@ class UserController extends BaseController
         );
     }
 
-    /**
-     * Run user deletion and token revocation atomically.
-     */
     public function delete(int|string $recordId): bool
     {
         return $this->runUserTransaction(
@@ -102,9 +86,6 @@ class UserController extends BaseController
         return $this->model->transaction($operation);
     }
 
-    /**
-     * Protect user accounts and the last active administrator.
-     */
     public function authorize(
         int|string $recordId,
         string $action,
@@ -114,11 +95,8 @@ class UserController extends BaseController
             throw new ForbiddenError('You can only modify your own account');
         }
 
-        // Lock active administrators first, always in the same order.
-        // The surrounding transaction keeps these locks until the write ends.
         $activeAdmins = $this->model->lockActiveAdmins();
 
-        // Also lock the target user before checking its current state.
         $target = $this->model->getByIdForUpdate($recordId);
 
         if ($target === null) {
@@ -127,12 +105,10 @@ class UserController extends BaseController
 
         $targetRole = $target['role'];
 
-        // Only administrators can modify administrator accounts.
         if ($targetRole === 'ADMIN' && !$this->isPrivileged()) {
             throw new ForbiddenError('Only ADMIN can modify an administrator account');
         }
 
-        // Protect the last active administrator.
         if (
             $targetRole === 'ADMIN'
             && ($target['status'] ?? null) === 'ACTIVE'
@@ -158,18 +134,11 @@ class UserController extends BaseController
         }
     }
 
-    /**
-     * Revoke the user's tokens before deleting the account.
-     */
     public function beforeDelete(int|string $recordId): void
     {
         $this->revokeUserTokens($recordId);
     }
 
-    /**
-     * Revoke all tokens associated with a user.
-     * Protected to allow isolated testing without MariaDB.
-     */
     protected function revokeUserTokens(int|string $recordId): void
     {
         $tokens = new UserToken();
@@ -181,15 +150,11 @@ class UserController extends BaseController
         }
     }
 
-    /**
-     * Prepare user data before saving.
-     */
     public function prepare(
         array $data,
         int|string|null $recordId = null,
         bool $partial = false
     ): array {
-        // Public registration always creates CUSTOMER accounts.
         if ($recordId === null) {
             if (!$this->isPrivileged()) {
                 $data['role'] = 'CUSTOMER';
@@ -198,7 +163,6 @@ class UserController extends BaseController
             }
         }
 
-        // Check duplicate email addresses.
         if (array_key_exists('email', $data)) {
             $existing = $this->model->findByUsername(
                 (string) $data['email']
@@ -212,16 +176,12 @@ class UserController extends BaseController
             }
         }
 
-        // The assigned branch must exist and be active (null = no branch).
-        // Without this check MariaDB fails with a foreign-key error that the
-        // API would report as "Record already exists".
         if (isset($data['branch_id']) && !$this->model->branchIsActive((int) $data['branch_id'])) {
             throw new ValueError('Branch does not exist or is not active');
         }
 
         $role = $data['role'] ?? null;
 
-        // Only ADMIN can assign roles other than CUSTOMER.
         if (
             $role !== null
             && $role !== 'CUSTOMER'
@@ -230,12 +190,10 @@ class UserController extends BaseController
             throw new ForbiddenError('Only ADMIN can assign privileged roles');
         }
 
-        // Only ADMIN can change account status.
         if (array_key_exists('status', $data) && !$this->isPrivileged()) {
             throw new ForbiddenError('Only ADMIN can change user status');
         }
 
-        // Hash passwords before storing them.
         if (
             array_key_exists('password', $data)
             && $data['password'] !== null
@@ -247,7 +205,6 @@ class UserController extends BaseController
         if (!empty($data['password'])) {
             $data['password'] = Security::hashPassword($data['password']);
         } elseif ($recordId !== null) {
-            // An omitted password during an update remains unchanged.
             unset($data['password']);
         }
 

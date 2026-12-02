@@ -5,15 +5,6 @@ namespace Apicore\Core;
 
 use ValueError;
 
-/**
- * Security: password hashing and manual JWT (HS256) signing/verification.
- *
- * Layer: core (cross-cutting). Pure crypto and payload handling, no database
- * access here (token persistence lives in Services\TokenService).
- *
- * The formats match the Python API exactly, so a password hash or a token
- * created by one implementation is accepted by the other.
- */
 final class Security
 {
     public const HASH_ALGORITHM = 'pbkdf2_sha256';
@@ -21,7 +12,6 @@ final class Security
 
     // --- Password hashing ---
 
-    /** Return "algorithm$iterations$salt$hash" (self-contained, salt is random). */
     public static function hashPassword(string $password): string
     {
         $salt = bin2hex(random_bytes(16));
@@ -40,16 +30,10 @@ final class Security
             . $salt . '$' . $digest;
     }
 
-    /**
-     * Check a password against a stored hash in constant time.
-     *
-     * Supports bcrypt, current PBKDF2 and legacy PBKDF2 formats.
-     */
     public static function verifyPassword(
         string $password,
         string $storedHash
     ): bool {
-        // Compatibility with existing FRIJA bcrypt hashes.
         if (
             str_starts_with($storedHash, '$2a$')
             || str_starts_with($storedHash, '$2b$')
@@ -58,7 +42,6 @@ final class Security
             return password_verify($password, $storedHash);
         }
 
-        // Current APICore PBKDF2-SHA256 format.
         if (str_contains($storedHash, '$')) {
             $parts = explode('$', $storedHash);
 
@@ -71,7 +54,6 @@ final class Security
 
             [, $iterations, $salt, $expected] = $parts;
         } else {
-            // Legacy PBKDF2 format: salt:hash.
             $parts = explode(':', $storedHash);
 
             if (count($parts) !== 2) {
@@ -82,7 +64,6 @@ final class Security
             $iterations = (string) self::HASH_ITERATIONS;
         }
 
-        // Validate hash format and lengths.
         if (
             !ctype_digit($iterations)
             || !ctype_xdigit($salt)
@@ -95,7 +76,6 @@ final class Security
 
         $iterationCount = (int) $iterations;
 
-        // Reject invalid or excessive iteration counts.
         if (
             $iterationCount < 1
             || $iterationCount > 1000000
@@ -144,7 +124,6 @@ final class Security
 
     // --- Tokens ---
 
-    /** HMAC-SHA256 signature of "header.payload". */
     private static function sign(string $signingInput): string
     {
         $secret = Settings::instance()->JWT_SECRET;
@@ -154,18 +133,11 @@ final class Security
         );
     }
 
-    /** SHA-256 of the raw token: this is what is stored and looked up in the DB. */
     public static function hashToken(string $token): string
     {
         return hash('sha256', $token);
     }
 
-    /**
-     * Claims of a new token. lifetimeMinutes is ignored when persistent=true
-     * (no exp claim); minRemainingMinutes is only a claim for the client.
-     *
-     * @return array<string, mixed>
-     */
     public static function generatePayload(
         int $userId,
         string $role,
@@ -190,11 +162,6 @@ final class Security
         return $payload;
     }
 
-    /**
-     * Sign "header.payload" (HS256) and return the compact JWT.
-     *
-     * @param array<string, mixed> $payload
-     */
     public static function encodeToken(array $payload): string
     {
         $header = [
@@ -209,13 +176,6 @@ final class Security
         return $signingInput . '.' . self::sign($signingInput);
     }
 
-    /**
-     * Validate structure, algorithm, signature and expiration.
-     *
-     * Returns the payload. Throws UnauthorizedError on any failure.
-     *
-     * @return array<string, mixed>
-     */
     public static function verifyToken(string $token): array
     {
         $parts = explode('.', $token);
@@ -240,7 +200,6 @@ final class Security
             throw new UnauthorizedError('Invalid token');
         }
 
-        // Validate algorithm.
         if (
             ($header['alg'] ?? null)
             !== Settings::instance()->JWT_ALGORITHM
@@ -248,7 +207,6 @@ final class Security
             throw new UnauthorizedError('Invalid token');
         }
 
-        // Validate signature.
         if (
             !hash_equals(
                 self::sign($headerB64 . '.' . $payloadB64),
@@ -258,7 +216,6 @@ final class Security
             throw new UnauthorizedError('Invalid token');
         }
 
-        // Validate required claims.
         if (
             !isset($payload['sub'])
             || !is_int($payload['sub'])
@@ -270,7 +227,6 @@ final class Security
             throw new UnauthorizedError('Invalid token');
         }
 
-        // Validate optional claims when present.
         if (
             array_key_exists('iat', $payload)
             && !is_int($payload['iat'])
@@ -285,7 +241,6 @@ final class Security
             throw new UnauthorizedError('Invalid token');
         }
 
-        // Validate expiration.
         if (array_key_exists('exp', $payload)) {
             if (!is_int($payload['exp'])) {
                 throw new UnauthorizedError('Invalid token');
@@ -299,11 +254,6 @@ final class Security
         return $payload;
     }
 
-    /**
-     * JSON without spaces, the same separators Python's json.dumps uses.
-     *
-     * @param array<string, mixed> $value
-     */
     private static function jsonEncode(array $value): string
     {
         $encoded = json_encode(

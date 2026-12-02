@@ -5,7 +5,6 @@ export type Cliente = {
   nombre: string;
   correo: string;
   telefono: string;
-  // ACTIVE, SUSPENDED (inactivo) o BLOCKED (solo lo cambia el admin)
   estado: string;
 };
 
@@ -26,7 +25,6 @@ export default function ClienteBloque({
   estado,
   onModificar,
 }: ClienteBloqueProps) {
-  // Toma la primera letra del nombre para el avatar circular
   const inicial = nombre.trim().charAt(0).toUpperCase() || "?";
   const activo = estado === "ACTIVE";
 
@@ -39,7 +37,6 @@ export default function ClienteBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* COLUMNA: Nombre + Avatar + Estado */}
       <td className="py-3.5 px-6">
         <div className="flex items-center gap-4">
           <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-sm font-semibold text-gray-200 shrink-0">
@@ -57,7 +54,6 @@ export default function ClienteBloque({
       <td className="py-3.5 px-6 text-sm text-gray-300">{correo}</td>
       <td className="py-3.5 px-6 text-sm text-gray-300 tabular-nums">{telefono || "—"}</td>
 
-      {/* COLUMNA: Acciones */}
       <td className="py-3.5 px-6">
         <button
           type="button"

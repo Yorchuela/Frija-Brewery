@@ -8,15 +8,10 @@ use Apicore\Core\Response;
 use Apicore\Core\Router;
 use ValueError;
 
-/**
- * Sales routes. No PUT, PATCH or DELETE: a sale is never edited; an
- * administrator can only cancel it (POST /sales/{id}/cancel).
- */
 final class SaleRouter
 {
     public static function register(Router $router): void
     {
-        // Historial: SALES ve sus ventas, ADMIN todas (?page=1&size=20 opcional)
         $router->addRoute(
             'GET',
             '/sales',
@@ -37,7 +32,6 @@ final class SaleRouter
             },
         );
 
-        // Detalle de una venta con sus productos y pagos
         $router->addRoute(
             'GET',
             '/sales/{id}',
@@ -59,7 +53,6 @@ final class SaleRouter
             },
         );
 
-        // Cancelar una venta con su motivo (solo ADMIN): {"reason": "..."}
         $router->addRoute(
             'POST',
             '/sales/{id}/cancel',
@@ -79,7 +72,6 @@ final class SaleRouter
             },
         );
 
-        // Registrar una venta pagada (solo SALES)
         $router->addRoute(
             'POST',
             '/sales',

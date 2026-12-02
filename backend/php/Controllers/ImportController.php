@@ -14,15 +14,8 @@ final class ImportController extends BaseController
     protected const MODEL_CLASS = Import::class;
     protected const SCHEMA = ImportSchema::class;
 
-    /**
-     * Import report (GET /imports): ADMIN only, because it shows supplier
-     * costs. Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD, both inclusive.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function getAll(?int $page = null, ?int $size = null): array
     {
-        // Role first, before touching the database
         if (($this->authUser['role'] ?? null) !== 'ADMIN') {
             throw new ForbiddenError('Only ADMIN can view imports');
         }
@@ -54,7 +47,6 @@ final class ImportController extends BaseController
         );
     }
 
-    
 public function patch(int|string $recordId, array $data): string
 {
     if (array_key_exists('details', $data)) {
@@ -77,7 +69,6 @@ public function patch(int|string $recordId, array $data): string
 
     $this->validate($data, true);
 
-    // Validate status transitions before executing any operation.
     if (array_key_exists('status', $data)) {
         if (!isset($this->model) || !$this->model instanceof Import) {
             throw new ValueError('Import model unavailable');
@@ -95,7 +86,6 @@ public function patch(int|string $recordId, array $data): string
         );
     }
 
-    // Receive the import only after validating its status transition.
     if (($data['status'] ?? null) === 'RECEIVED') {
         if (count($data) !== 1) {
             throw new ValueError(
@@ -108,7 +98,6 @@ public function patch(int|string $recordId, array $data): string
 
     return parent::patch($recordId, $data);
 }
-
 
     public function delete(int|string $recordId): bool
     {

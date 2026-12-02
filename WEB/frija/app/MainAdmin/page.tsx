@@ -9,10 +9,9 @@ import { clearSession, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
 import BloqueActividad, { Actividad } from "./actividad_bloque";
 
-// Campos de cada endpoint que usa el inicio
 interface VentaAPI {
   sale_id: number;
-  sale_date: string; // ISO 8601 en UTC
+  sale_date: string;
   branch_name: string;
   customer_name: string | null;
   total: string;
@@ -79,7 +78,6 @@ const moneda = new Intl.NumberFormat("es-MX", {
   currency: "MXN",
 });
 
-/** "YYYY-MM-DD[ HH:MM:SS]" sin zona horaria: se interpreta en hora local. */
 function fechaLocal(texto: string): Date {
   const [fecha, hora = "00:00:00"] = texto.split(" ");
   const [a, m, d] = fecha.split("-").map(Number);
@@ -88,7 +86,6 @@ function fechaLocal(texto: string): Date {
   return new Date(a, m - 1, d, h, mi, s);
 }
 
-/** "hace 15 minutos", "hace 3 días" o la fecha si es más antigua. */
 function haceCuanto(
   fecha: Date,
   ahora: number,
@@ -123,7 +120,6 @@ function haceCuanto(
   });
 }
 
-// Clases compartidas por los botones de Acciones Rápidas
 const accionClase =
   "group min-h-36 bg-[#2a302b] border border-gray-800 border-l-4 p-4 rounded-xl flex flex-col items-center justify-center gap-2 text-center cursor-pointer hover:bg-[#39423b] transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
 
@@ -173,7 +169,6 @@ export default function Home() {
     const controller = new AbortController();
     const { signal } = controller;
 
-    // Cada fuente por separado: si una falla, el resto del inicio se muestra
     Promise.allSettled([
       apiGet<VentaAPI[]>("/sales?page=1&size=10", token, signal),
       apiGet<EnvioAPI[]>("/shipments?page=1&size=10", token, signal),
@@ -215,7 +210,6 @@ export default function Home() {
           UsuarioAPI[] | null,
         ];
 
-        // Actividad reciente: ventas, envíos e importaciones
         const ahora = Date.now();
 
         const eventos: (Actividad & { fecha: Date })[] = [
@@ -317,7 +311,6 @@ export default function Home() {
                     Number(i.stock) <= Number(i.minimum_stock)
                 ).length,
 
-          // Todas las cuentas activas: personal (administradores, vendedores...) y clientes
           personal:
             usuarios === null
               ? null
@@ -373,7 +366,6 @@ export default function Home() {
         {/* SECCION IZQ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-          {/* Actividad Reciente */}
           <div className="lg:col-span-6 bg-[#2a302b] p-6 rounded-xl border border-gray-800 flex flex-col gap-4">
 
             {actividades === null ? (
@@ -405,7 +397,6 @@ export default function Home() {
           {/* SECCION DER */}
           <div className="lg:col-span-6 flex flex-col gap-6">
 
-            {/* Sucursales activas */}
             <div className="bg-[#2a302b] p-6 rounded-xl border border-gray-800">
 
               <h2 className="text-lg font-semibold mb-4">
@@ -449,7 +440,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Acciones Rápidas */}
             <div>
 
               <p className="text-sm font-medium text-gray-400 mb-3">
@@ -458,7 +448,6 @@ export default function Home() {
 
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
 
-                {/* Botón Reporte de Ventas */}
                 <Link
                   href="/MainAdmin/AdminResources/Reports/OverallSales"
                   className={`${accionClase} border-l-[#d9a441]`}
@@ -480,7 +469,6 @@ export default function Home() {
                   </span>
                 </Link>
 
-                {/* Botón Productos con stock bajo */}
                 <Link
                   href="/MainAdmin/AdminResources/LowStock"
                   className={`${accionClase} border-l-yellow-300`}
@@ -503,7 +491,6 @@ export default function Home() {
                   </span>
                 </Link>
 
-                {/* Botón Personal Activo */}
                 <Link
                   href="/MainAdmin/AdminResources/Users?activos=1"
                   className={`${accionClase} border-l-green-300`}
@@ -517,7 +504,7 @@ export default function Home() {
                   />
 
                   <span className={textoClase}>
-                    Usuarios Activos 
+                    Usuarios Activos
                   </span>
 
                   <span className={`${contadorClase} text-green-300`}>
@@ -525,7 +512,6 @@ export default function Home() {
                   </span>
                 </Link>
 
-                {/* Botón Importaciones Pendientes */}
                 <Link
                   href="/MainAdmin/AdminResources/Imports"
                   className={`${accionClase} border-l-blue-400`}
@@ -539,7 +525,7 @@ export default function Home() {
                   />
 
                   <span className={textoClase}>
-                    Reporte de Importaciones 
+                    Reporte de Importaciones
                   </span>
 
                   <span className={`${contadorClase} text-blue-400`}>

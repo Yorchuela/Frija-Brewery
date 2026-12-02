@@ -6,7 +6,6 @@ export type Sucursal = {
   ciudad: string;
   direccion: string;
   telefono: string;
-  // ACTIVE, INACTIVE o CLOSED
   estado: string;
 };
 
@@ -39,7 +38,6 @@ export default function SucursalBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* COLUMNA: Número + Nombre + Estado */}
       <td className="py-3.5 px-6">
         <div className="flex items-center gap-4">
           <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-sm font-semibold text-gray-200 shrink-0">
@@ -58,7 +56,6 @@ export default function SucursalBloque({
       <td className="py-3.5 px-6 text-sm text-gray-300">{direccion}</td>
       <td className="py-3.5 px-6 text-sm text-gray-300">{telefono || "—"}</td>
 
-      {/* COLUMNA: Acciones */}
       <td className="py-3.5 px-6">
         <button
           type="button"

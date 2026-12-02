@@ -13,11 +13,6 @@ final class ProductSchema
         'DISCONTINUED',
     ];
 
-    /**
-     * Validate a product payload.
-     *
-     * @param array<string, mixed> $data
-     */
     public static function validate(array $data, bool $partial = false): void
     {
         BaseSchema::validateString(
@@ -56,7 +51,7 @@ final class ProductSchema
             $data,
             'content_ml',
             minimum: 1,
-            maximum: 65535, // SMALLINT UNSIGNED
+            maximum: 65535,
             required: true,
             partial: $partial,
         );
@@ -74,7 +69,7 @@ final class ProductSchema
             $data,
             'sale_price',
             minimum: 0,
-            maximum: 99999999.99, // DECIMAL(10,2)
+            maximum: 99999999.99,
             required: true,
             partial: $partial,
         );
@@ -91,15 +86,8 @@ final class ProductSchema
         self::validateImageUrl($data);
     }
 
-    /** products.image_url is VARCHAR(500). */
     public const IMAGE_URL_MAX_LENGTH = 500;
 
-    /**
-     * image_url is optional: null or "" removes the image; anything else must
-     * be an absolute http(s) URL.
-     *
-     * @param array<string, mixed> $data
-     */
     private static function validateImageUrl(array $data): void
     {
         BaseSchema::validateString($data, 'image_url', self::IMAGE_URL_MAX_LENGTH);

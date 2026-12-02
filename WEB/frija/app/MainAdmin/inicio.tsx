@@ -13,10 +13,9 @@ import {
 } from "@/lib/api";
 import BloqueActividad, { Actividad } from "./actividad_bloque";
 
-// Campos de cada endpoint que usa el inicio
 interface VentaAPI {
   sale_id: number;
-  sale_date: string; // ISO 8601 en UTC
+  sale_date: string;
   branch_name: string;
   customer_name: string | null;
   total: string;
@@ -26,14 +25,14 @@ interface EnvioAPI {
   shipment_id: number;
   customer_name: string | null;
   branch_name: string;
-  shipment_date: string | null; // "YYYY-MM-DD HH:MM:SS"
+  shipment_date: string | null;
   status: string;
 }
 
 interface ImportacionAPI {
   import_id: number;
   document_number: string;
-  import_date: string; // "YYYY-MM-DD"
+  import_date: string;
   supplier_name: string;
   status: string;
 }
@@ -79,7 +78,6 @@ const ESTADO_IMPORTACION: Record<string, string> = {
 
 const moneda = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-/** "YYYY-MM-DD[ HH:MM:SS]" sin zona horaria: se interpreta en hora local. */
 function fechaLocal(texto: string): Date {
   const [fecha, hora = "00:00:00"] = texto.split(" ");
   const [a, m, d] = fecha.split("-").map(Number);
@@ -87,7 +85,6 @@ function fechaLocal(texto: string): Date {
   return new Date(a, m - 1, d, h, mi, s);
 }
 
-/** "hace 15 minutos", "hace 3 días" o la fecha si es más antigua. */
 function haceCuanto(fecha: Date, ahora: number, soloDia = false): string {
   const minutos = Math.floor((ahora - fecha.getTime()) / 60000);
   const plural = (n: number, unidad: string) => `hace ${n} ${unidad}${n === 1 ? "" : "s"}`;
@@ -103,7 +100,6 @@ function haceCuanto(fecha: Date, ahora: number, soloDia = false): string {
   return fecha.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// Clases compartidas por los botones de Acciones Rápidas
 const accionClase =
   "group bg-[#2a302b] border border-gray-800 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#d9a441] hover:border-[#d9a441] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9a441]";
 const iconoClase =
@@ -136,7 +132,6 @@ export default function Home() {
     const controller = new AbortController();
     const { signal } = controller;
 
-    // Cada fuente por separado: si una falla, el resto del inicio se muestra
     Promise.allSettled([
       apiGet<VentaAPI[]>("/sales?page=1&size=10", token, signal),
       apiGet<EnvioAPI[]>("/shipments?page=1&size=10", token, signal),
@@ -163,7 +158,6 @@ export default function Home() {
         UsuarioAPI[] | null,
       ];
 
-      // Actividad reciente: ventas, envíos e importaciones, de la más nueva a la más vieja
       const ahora = Date.now();
       const eventos: (Actividad & { fecha: Date })[] = [
         ...(ventas ?? []).map((v) => {
@@ -227,7 +221,6 @@ export default function Home() {
           inventario === null
             ? null
             : inventario.filter((i) => Number(i.stock) < UMBRAL_STOCK_BAJO).length,
-        // Personal = cuentas activas que no son clientes
         personal:
           usuarios === null
             ? null
@@ -267,7 +260,6 @@ export default function Home() {
 
         {/*SECCION IZQ*/}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Actividad Reciente -------------------------------------------->*/}
           <div className="lg:col-span-6 bg-[#2a302b] p-6 rounded-xl border border-gray-800 flex flex-col gap-4">
             {actividades === null ? (
               <p className="text-sm text-gray-400">Cargando actividad...</p>
@@ -289,7 +281,6 @@ export default function Home() {
 
           {/*SECCION DER*/}
           <div className="lg:col-span-6 flex flex-col gap-6">
-            {/*Sucursales activas --------------------------------> */}
             <div className="bg-[#2a302b] p-6 rounded-xl border border-gray-800">
               <h2 className="text-lg font-semibold mb-4">
                 Sucursales activas
@@ -319,18 +310,15 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Acciones Rápidas ------------------------------> */}
             <div>
               <p className="text-sm font-medium text-gray-400 mb-3">Acciones Rapidas</p>
 
               <div className="grid grid-cols-4 gap-3">
-                {/* Botón Reporte de Ventas ---------------------------> */}
                 <Link href="/MainAdmin/AdminResources/Reports/OverallSales" className={accionClase}>
                   <span className={iconoClase}>📊</span>
                   <span className={textoClase}>Reporte de Ventas</span>
                 </Link>
 
-                {/* Botón Productos Stock Bajo: menos de UMBRAL_STOCK_BAJO en una sucursal --> */}
                 <Link
                   href="/MainAdmin/AdminResources/LowStock"
                   className={accionClase}
@@ -341,14 +329,12 @@ export default function Home() {
                   <span className={contadorClase}>{contador(contadores.stockBajo)}</span>
                 </Link>
 
-                {/* Botón Personal Activo ---------------------------------> */}
                 <Link href="/MainAdmin/AdminResources/Users" className={accionClase}>
                   <span className={iconoClase}>👤</span>
                   <span className={textoClase}>Personal Activo</span>
                   <span className={contadorClase}>{contador(contadores.personal)}</span>
                 </Link>
 
-                {/* Botón Importaciones Pendientes: pendientes o en tránsito --> */}
                 <Link href="/MainAdmin/AdminResources/Imports" className={accionClase}>
                   <span className={iconoClase}>📦</span>
                   <span className={textoClase}>Importaciones Pendientes</span>

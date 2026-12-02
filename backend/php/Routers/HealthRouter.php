@@ -7,11 +7,6 @@ use Apicore\Controllers\HealthController;
 use Apicore\Core\Response;
 use Apicore\Core\Router;
 
-/**
- * Health route: only wires GET /health to HealthController (public).
- *
- * Layer: routers. One file per entity; Routers\registerAll() discovers them.
- */
 final class HealthRouter
 {
     public static function register(Router $router): void

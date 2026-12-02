@@ -18,11 +18,6 @@ const moneda = new Intl.NumberFormat("es-MX", {
   currency: "MXN",
 });
 
-/**
- * Barras de ventas por día. Pensada para la columna izquierda de Reportes
- * (angosta): las etiquetas se abrevian ("Lunes" → "Lun") y el monto de cada
- * día aparece al pasar el cursor.
- */
 export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
   const [barraHover, setBarraHover] = useState<number | null>(null);
 
@@ -41,10 +36,8 @@ export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
 
   return (
     <div className="w-full">
-      {/* Área de barras + línea base amarilla */}
       <div className="relative h-48 flex items-end justify-between gap-1.5 px-1 border-b-2 border-[#d9a441]">
         {datos.map((item, idx) => {
-          // Un día sin ventas no lleva barra; uno con poco, al menos 4 %
           const porcentajeAltura =
             item.total > 0 ? Math.max(Math.round((item.total / valorMaximo) * 100), 4) : 0;
           const estaEnHover = barraHover === idx;
@@ -57,7 +50,6 @@ export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
               title={`${item.etiqueta}: ${moneda.format(item.total)}`}
               className="relative flex flex-col items-center justify-end h-full flex-1 group cursor-pointer"
             >
-              {/* Monto del día, flotando sobre la barra */}
               <div
                 className={`absolute px-2 py-0.5 rounded bg-[#2a302b] border border-[#d9a441] text-[11px] font-semibold text-[#f4cd78] whitespace-nowrap shadow-lg z-10 transition-opacity duration-150 ${
                   estaEnHover ? "opacity-100" : "opacity-0 pointer-events-none"
@@ -67,7 +59,6 @@ export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
                 {moneda.format(item.total)}
               </div>
 
-              {/* Barra amarilla proporcional */}
               <div
                 style={{ height: `${porcentajeAltura}%` }}
                 className="w-full max-w-6 bg-[#f7b538] group-hover:bg-[#ffd06b] rounded-t transition-all duration-500 ease-out"
@@ -77,7 +68,6 @@ export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
         })}
       </div>
 
-      {/* Etiquetas de días, abreviadas */}
       <div className="flex items-center justify-between gap-1.5 px-1 pt-2">
         {datos.map((item, idx) => (
           <span
@@ -94,11 +84,6 @@ export function GraficoSemanal({ datos = [] }: { datos?: DatoBarraVenta[] }) {
   );
 }
 
-/**
- * Unidades vendidas por producto en la semana. Compacta, para la columna
- * izquierda de Reportes: nombres que no caben se cortan con "…" y el nombre
- * completo aparece al pasar el cursor.
- */
 export function TablaProductos({ productos = [] }: { productos?: VentaProducto[] }) {
   return (
     <section aria-label="Ventas por Productos">

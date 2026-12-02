@@ -7,8 +7,6 @@ import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
 const LISTA = "/MainAdmin/AdminResources/BrandCategory";
 
-// Lo único que cambia entre marcas y categorías: la ruta de la API,
-// el segundo campo y los textos.
 const CONFIG = {
   marca: {
     ruta: "/brands",
@@ -54,7 +52,6 @@ const estiloSeccion =
 
 interface Props {
   tipo: TipoCatalogo;
-  // Sin id se crea un registro nuevo; con id se edita el existente.
   id?: string;
 }
 
@@ -68,7 +65,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
-  // Mensajes de la API traducidos para el usuario.
   const traducir = (mensaje?: string): string => {
     if (!mensaje) return "No se pudieron guardar los cambios.";
     if (mensaje === "Record already exists") {
@@ -84,7 +80,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
     return mensaje;
   };
 
-  // Al editar, cargar los datos actuales.
   useEffect(() => {
     if (!editando) return;
 
@@ -150,7 +145,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
 
     const datos = {
       name: form.name.trim(),
-      // La descripción vacía se guarda como NULL.
       [cfg.campo]: form.detalle.trim() || (cfg.campoObligatorio ? "" : null),
       status: form.status,
     };
@@ -179,8 +173,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
         throw new Error(traducir(resultado.error));
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: sin esto el
-      // botón aparece congelado en "Guardando..." al reabrirla.
       setEnviando(false);
       router.push(LISTA);
     } catch (err) {
@@ -198,9 +190,7 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      {/* Ventana flotante */}
       <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
-        {/* Encabezado */}
         <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
@@ -223,7 +213,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
           </button>
         </div>
 
-        {/* Contenido desplazable */}
         <div className="overflow-y-auto flex-1">
           {errorCarga ? (
             <div className="p-8 flex flex-col items-start gap-4">
@@ -283,7 +272,6 @@ export default function FormularioCatalogo({ tipo, id }: Props) {
                 </div>
               </section>
 
-              {/* ESTADO (solo al editar) */}
               {editando && (
                 <>
                   <div className="border-t border-white/10" />

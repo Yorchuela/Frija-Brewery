@@ -9,7 +9,6 @@ import UsuarioBloque, { ROLES, Usuario } from "./users_list";
 
 const BASE = "/MainAdmin/AdminResources/Users";
 
-// Estructura que devuelve GET /users
 interface UsuarioAPI {
   user_id: number;
   first_name: string;
@@ -31,7 +30,6 @@ interface SeccionProps {
   onModificar: (id: number) => void;
 }
 
-/** Un panel con el mismo diseño que Marcas y Categorías. */
 function Seccion({
   titulo,
   plural,
@@ -86,8 +84,6 @@ function Seccion({
 export default function TablaUsuarios() {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
-  // ?activos=1 (enlace de "Personal Activo" en el inicio) abre con el filtro marcado.
-  // RoleGuard solo dibuja esta página en el navegador, así que window existe aquí.
   const [soloActivos, setSoloActivos] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -97,7 +93,6 @@ export default function TablaUsuarios() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  // Obtener usuarios desde el backend
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -139,14 +134,9 @@ export default function TablaUsuarios() {
     return () => controller.abort();
   }, [router]);
 
-  // Personal (todo rol que no sea cliente) y clientes
   const personal = useMemo(() => usuarios.filter((u) => u.rol !== "CUSTOMER"), [usuarios]);
   const clientes = useMemo(() => usuarios.filter((u) => u.rol === "CUSTOMER"), [usuarios]);
 
-  /**
-   * Un número (o "#3") busca el usuario con ese user_id; cualquier otro texto
-   * busca en nombre, correo y rol en español.
-   */
   const coincide = (u: Usuario) => {
     if (soloActivos && u.estado !== "ACTIVE") return false;
 

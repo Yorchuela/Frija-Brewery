@@ -15,16 +15,11 @@ interface SucursalItem {
 const estiloOpcion = (activa: boolean) =>
   `text-sm transition-colors ${activa ? "text-[#d9a441] font-medium" : "text-gray-300 hover:text-white"}`;
 
-/**
- * Menú de reportes. Lee la ruta actual (usePathname): bajo una sucursal
- * ([id]) eso solo se conoce al pedir la página, por eso va en un Suspense.
- */
 function MenuReportes() {
   const pathname = usePathname();
   const [desplegado, setDesplegado] = useState(true);
   const [sucursales, setSucursales] = useState<SucursalItem[]>([]);
 
-  // Sucursales activas de la base (si falla, el menú queda sin ellas)
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -89,8 +84,6 @@ export default function ReportesLayout({ children }: { children: React.ReactNode
             <MenuReportes />
           </Suspense>
 
-          {/* Aquí dibuja cada reporte su gráfica semanal (ver ReporteVentas).
-              Vacío en páginas sin gráfica: `empty:hidden` no deja hueco. */}
           <div id={ID_PANEL_GRAFICA} className="mt-8 empty:hidden" />
         </aside>
 

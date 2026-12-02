@@ -17,14 +17,12 @@ import ReporteProductoBloque, {
 
 const ENDPOINT_VENTAS = "/reports/products-sales";
 
-// Mismos reportes que aparecen en Administración de Recursos.
 const NAVEGACION = [
   { etiqueta: "Ventas", href: "/MainAdmin/AdminResources/Reports/OverallSales" },
   { etiqueta: "Productos", href: "/MainAdmin/AdminResources/ProductsReports" },
   { etiqueta: "Importaciones", href: "/MainAdmin/AdminResources/Imports" },
 ];
 
-// Campos de ProductSchema (+ el id que devuelve la API).
 interface ProductoLista {
   product_id: number;
   name: string;
@@ -40,7 +38,6 @@ interface ProductoLista {
 interface VentaAPI {
   product_id: number;
   units_sold: number | string;
-  // Si no viene, se calcula como unidades × precio de venta actual.
   revenue?: number | string | null;
 }
 
@@ -52,7 +49,6 @@ type Orden =
   | "unidades"
   | "ingresos";
 
-// Mismos estados que ProductSchema::STATUSES.
 const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "ACTIVE", etiqueta: "Activo" },
   { valor: "INACTIVE", etiqueta: "Inactivo" },
@@ -119,8 +115,6 @@ export default function ReporteVentasProductos() {
   const [orden, setOrden] = useState<Orden>("ingresos");
   const [asc, setAsc] = useState(false);
 
-  // Cargar productos, marcas, categorías y ventas
-  // (se recarga al cambiar el rango de fechas).
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -232,7 +226,6 @@ export default function ReporteVentasProductos() {
       setAsc((prev) => !prev);
     } else {
       setOrden(col);
-      // Texto ascendente por defecto, números descendente.
       setAsc(col === "nombre" || col === "marca" || col === "categoria");
     }
   };
@@ -297,7 +290,6 @@ export default function ReporteVentasProductos() {
           </nav>
         </header>
 
-        {/* RESUMEN (compacto) */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {tarjetas.map((t) => (
             <div

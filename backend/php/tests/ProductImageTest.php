@@ -6,7 +6,6 @@ namespace Apicore\Tests;
 use Apicore\Schemas\ProductSchema;
 use ValueError;
 
-/** products.image_url: optional external http(s) URL (no database). */
 final class ProductImageTest extends TestCase
 {
     public function testImageIsOptional(): void

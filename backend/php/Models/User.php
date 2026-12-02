@@ -5,6 +5,8 @@ namespace Apicore\Models;
 
 final class User extends BaseModel
 {
+    use MirrorsUserFragments;
+
     protected const TABLE_NAME = 'users';
     protected const ID_COLUMN = 'user_id';
 
@@ -22,10 +24,6 @@ final class User extends BaseModel
 
     protected const HIDDEN_COLUMNS = ['password'];
 
-    /**
-     * Busca un usuario mediante su correo electrónico.
-     * Incluye password para verificar las credenciales.
-     */
     public function findByUsername(string $username): ?array
     {
         $statement = $this->pdo->prepare(
@@ -39,12 +37,6 @@ final class User extends BaseModel
         return $row === false ? null : $row;
     }
 
-    /**
-     * Staff of a branch (MANAGER, SALES, INVENTORY), for the manager's panel.
-     * Only contact data: never the password.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listBranchStaff(int $branchId): array
     {
         $statement = $this->pdo->prepare(
@@ -59,7 +51,6 @@ final class User extends BaseModel
         return $statement->fetchAll();
     }
 
-    /** Whether the branch exists and is ACTIVE (to assign it to a user). */
     public function branchIsActive(int $branchId): bool
     {
         $statement = $this->pdo->prepare(
@@ -80,9 +71,6 @@ final class User extends BaseModel
 
         return (int) $statement->fetchColumn();
     }
-        /**
-     * Cuenta únicamente los usuarios activos de un rol específico.
-     */
     public function countActiveByRole(string $role): int
     {
         $statement = $this->pdo->prepare(
@@ -95,12 +83,6 @@ final class User extends BaseModel
         return (int) $statement->fetchColumn();
     }
 
-    /**
-     * Lock all active administrators in a consistent order.
-     * Locks remain held until the surrounding transaction finishes.
-     *
-     * @return list<string>
-     */
     public function lockActiveAdmins(): array
     {
         $statement = $this->pdo->prepare(
@@ -117,9 +99,6 @@ final class User extends BaseModel
         );
     }
 
-    /**
-     * Read and lock a user record for an update or deletion.
-     */
     public function getByIdForUpdate(int|string $recordId): ?array
     {
         $statement = $this->pdo->prepare(

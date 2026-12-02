@@ -4,7 +4,6 @@ import SessionHeader from "../components/SessionHeader";
 import LogoutButton from "../components/LogoutButton";
 import RoleGuard from "../components/RoleGuard";
 
-// Secciones del panel del vendedor (barra lateral y barra superior).
 const SECCIONES = [
   { href: "/MainSeller", titulo: "Inicio", icono: "⌂" },
   { href: "/MainSeller/PointOfSale", titulo: "Nueva venta", icono: "＋" },
@@ -13,14 +12,12 @@ const SECCIONES = [
   { href: "/MainSeller/Shipments", titulo: "Envíos", icono: "⇄" },
 ];
 
-// Este layout envuelve todas las páginas dentro de /MainSeller.
 export default function MainSellerLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    // Solo el rol SALES puede abrir este panel.
     <RoleGuard roles={["SALES"]}>
       {/* FONDO GLOBAL */}
       <div
@@ -135,7 +132,6 @@ export default function MainSellerLayout({
         </div>
       </header>
 
-      {/* CONTENIDO PRINCIPAL: aquí se muestra cada página del vendedor */}
       <main className="min-h-screen pl-0 pt-16 lg:pl-20 lg:pt-0">{children}</main>
     </RoleGuard>
   );

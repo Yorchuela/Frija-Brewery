@@ -5,27 +5,11 @@ namespace Apicore\Models;
 
 use ValueError;
 
-/**
- * Read-only sales reports. Only PAID sales count: a PENDING or CANCELLED
- * sale is not income.
- *
- * Revenue is quantity x unit_price of each line (the price at the moment of
- * the sale), before VAT.
- */
 final class SalesReport extends BaseModel
 {
     protected const TABLE_NAME = 'sales';
     protected const ID_COLUMN = 'sale_id';
 
-    /**
-     * Units sold and revenue per product, only products with sales.
-     *
-     * $fromUtc / $toUtc are 'YYYY-MM-DD HH:MM:SS' in UTC (how sales.date is
-     * stored): from inclusive, to exclusive. Null means no bound.
-     * $branchId limits the report to one branch.
-     *
-     * @return list<array{product_id: int, product_name: string, units_sold: int, revenue: string}>
-     */
     public function productSales(?string $fromUtc, ?string $toUtc, ?int $branchId = null): array
     {
         [$where, $params] = self::paidSalesFilter($fromUtc, $toUtc, $branchId);
@@ -54,14 +38,6 @@ final class SalesReport extends BaseModel
         );
     }
 
-    /**
-     * Date (UTC) and subtotal of every PAID sale in the range, oldest first.
-     *
-     * Grouping by day happens in the controller, because the day depends on
-     * APP_TIMEZONE and MySQL named time zones need extra tables.
-     *
-     * @return list<array{date: string, subtotal: string}>
-     */
     public function paidSales(?string $fromUtc, ?string $toUtc, ?int $branchId = null): array
     {
         [$where, $params] = self::paidSalesFilter($fromUtc, $toUtc, $branchId);
@@ -80,11 +56,6 @@ final class SalesReport extends BaseModel
         );
     }
 
-    /**
-     * WHERE clause (on alias s) shared by every report: PAID sales in range.
-     *
-     * @return array{0: string, 1: list<mixed>}
-     */
     private static function paidSalesFilter(?string $fromUtc, ?string $toUtc, ?int $branchId): array
     {
         $where = ['s.status = ?'];

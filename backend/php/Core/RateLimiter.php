@@ -5,11 +5,6 @@ namespace Apicore\Core;
 
 use RuntimeException;
 
-/**
- * File-based rate limiter.
- *
- * Attempts are stored in files so the limit is shared between PHP workers.
- */
 final class RateLimiter
 {
     private string $directory;
@@ -41,9 +36,6 @@ final class RateLimiter
         }
     }
 
-    /**
-     * Atomically checks the limit and reserves an attempt.
-     */
     public function attempt(string $key): void
     {
         $this->withLock($key, function (array $times): array {
@@ -59,7 +51,6 @@ final class RateLimiter
         });
     }
 
-    /** Throw TooManyRequestsError if the key is blocked. */
     public function check(string $key): void
     {
         $this->withLock($key, function (array $times): array {
@@ -73,7 +64,6 @@ final class RateLimiter
         });
     }
 
-    /** Register a failed attempt. */
     public function fail(string $key): void
     {
         $this->withLock($key, function (array $times): array {
@@ -83,17 +73,11 @@ final class RateLimiter
         });
     }
 
-    /** Clear the counter without unlinking the locked file. */
     public function reset(string $key): void
     {
         $this->withLock($key, static fn (array $times): array => []);
     }
 
-    /**
-     * Read, transform and rewrite the counter under an exclusive lock.
-     *
-     * @param callable(list<float>): list<float> $change
-     */
     private function withLock(string $key, callable $change): void
     {
         $handle = @fopen($this->path($key), 'c+');
@@ -141,7 +125,6 @@ final class RateLimiter
         }
     }
 
-    /** @return list<float> */
     private function fresh(array $times): array
     {
         $limit = microtime(true) - $this->windowSeconds;
@@ -152,7 +135,6 @@ final class RateLimiter
         ));
     }
 
-    /** @return list<float> */
     private function decode(string $raw): array
     {
         $decoded = json_decode($raw, true);

@@ -5,13 +5,6 @@ namespace Apicore\Schemas;
 
 use ValueError;
 
-/**
- * Data a seller can write for a customer: contact data, status and password.
- *
- * Role and branch are not accepted: a seller registers, corrects, activates,
- * deactivates and gives access to customers, but cannot turn them into staff.
- * Which statuses each role may set is decided in CustomerController.
- */
 final class CustomerSchema
 {
     public const FIELDS = [
@@ -24,13 +17,10 @@ final class CustomerSchema
         'password',
     ];
 
-    // Same rule as UserSchema
     private const MIN_PASSWORD = 8;
 
-    // users.status enum
     public const STATUSES = ['ACTIVE', 'SUSPENDED', 'BLOCKED'];
 
-    /** @param array<string, mixed> $data */
     public static function validate(array $data, bool $partial = false): void
     {
         $unknown = array_diff(array_keys($data), self::FIELDS);
@@ -50,8 +40,6 @@ final class CustomerSchema
 
         BaseSchema::validateEnum($data, 'status', self::STATUSES, partial: true);
 
-        // Optional: absent or empty means "no password" on create and
-        // "keep the current one" on update.
         BaseSchema::validateString($data, 'password', 255, partial: true);
         if (
             isset($data['password'])

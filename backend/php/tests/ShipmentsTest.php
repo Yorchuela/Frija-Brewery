@@ -10,12 +10,10 @@ use Apicore\Routers\ShipmentRouter;
 use ReflectionClass;
 use ValueError;
 
-/** Shipments: routes, role rules and PATCH validation (no database). */
 final class ShipmentsTest extends TestCase
 {
     private static function controllerAs(string $role): ShipmentController
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass(ShipmentController::class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 99, 'role' => $role];
         return $controller;
@@ -29,7 +27,6 @@ final class ShipmentsTest extends TestCase
         $this->assertSame(false, $router->routePublic('GET', '/shipments'));
         $this->assertSame(false, $router->routePublic('GET', '/shipments/3'));
         $this->assertSame(false, $router->routePublic('PATCH', '/shipments/3'));
-        // The browser's CORS preflight needs the path to exist
         $this->assertSame('GET, HEAD, OPTIONS', $router->allowHeader('/shipments'));
         $this->assertSame('GET, HEAD, OPTIONS, PATCH', $router->allowHeader('/shipments/3'));
     }

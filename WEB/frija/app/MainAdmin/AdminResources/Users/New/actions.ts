@@ -1,4 +1,3 @@
-
 "use client";
 
 import { API_URL, getToken, getRole, authHeaders } from "@/lib/auth";
@@ -11,11 +10,9 @@ export interface NuevoUsuarioPayload {
   telefono: string;
   contrasena: string;
   rol: string;
-  // branch_id como texto; "" = sin sucursal
   sucursal: string;
 }
 
-// Roles que trabajan en una sucursal: su panel la necesita para mostrar datos.
 export const ROLES_CON_SUCURSAL = ["Gerente", "Vendedor", "Inventario"];
 
 const ROLES_API: Record<string, string> = {
@@ -30,7 +27,6 @@ const ROLES_API: Record<string, string> = {
 export async function crearUsuarioEnBD(
   datos: NuevoUsuarioPayload
 ): Promise<{ ok: boolean; mensaje: string }> {
-
   if (
     !datos.nombre.trim() ||
     !datos.apellidoPaterno.trim() ||
@@ -151,7 +147,6 @@ export async function crearUsuarioEnBD(
       ok: true,
       mensaje: "Registro aceptado por el servidor. Verifica el usuario y su rol en la lista.",
     };
-
   } catch {
     return {
       ok: false,

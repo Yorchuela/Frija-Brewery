@@ -21,10 +21,8 @@ const ESTADOS: { valor: string; etiqueta: string }[] = [
   { valor: "DISCONTINUED", etiqueta: "Descontinuado" },
 ];
 
-// Sugerencias para el campo libre "Presentación".
 const PRESENTACIONES = ["Bottle", "Can", "Keg", "Pack"];
 
-// Los números se editan como texto y se convierten al guardar.
 interface Formulario {
   name: string;
   brand_id: string;
@@ -55,7 +53,6 @@ interface Opcion {
   activa: boolean;
 }
 
-// Mensajes de la API traducidos para el usuario.
 const MENSAJES_API: Record<string, string> = {
   "Only ADMIN can modify products":
     "Solo un administrador puede agregar o modificar productos.",
@@ -80,7 +77,6 @@ const estiloSeccion =
   "text-xs font-semibold text-[#D9A441] mb-5 uppercase tracking-widest";
 
 interface Props {
-  // Sin id se crea un producto nuevo; con id se edita el existente.
   id?: string;
 }
 
@@ -94,12 +90,9 @@ export default function FormularioProducto({ id }: Props) {
   const [errorCarga, setErrorCarga] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  // Imagen guardada al abrir el formulario, para mandarla solo si cambió
   const [imagenOriginal, setImagenOriginal] = useState("");
-  // Última URL que el navegador no pudo cargar (para avisar en la vista previa)
   const [imagenRota, setImagenRota] = useState<string | null>(null);
 
-  // Cargar marcas, categorías y, al editar, el producto.
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -202,7 +195,6 @@ export default function FormularioProducto({ id }: Props) {
       alcohol_content: alcohol,
       sale_price: precio,
       status: form.status,
-      // Solo si cambió: "" la quita (la API guarda NULL)
       ...(form.image_url.trim() !== imagenOriginal
         ? { image_url: form.image_url.trim() }
         : {}),
@@ -237,8 +229,6 @@ export default function FormularioProducto({ id }: Props) {
         );
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: sin esto el
-      // botón aparece congelado en "Guardando..." al reabrirla.
       setEnviando(false);
       router.push(LISTA);
     } catch (err) {
@@ -249,8 +239,6 @@ export default function FormularioProducto({ id }: Props) {
     }
   };
 
-  // Opciones de un catálogo: las activas, más la actual aunque esté inactiva
-  // para no cambiarla sin querer al editar.
   const opciones = (lista: Opcion[], actual: string) =>
     lista
       .filter((o) => o.activa || String(o.id) === actual)
@@ -268,9 +256,7 @@ export default function FormularioProducto({ id }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      {/* Ventana flotante */}
       <div className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#29312D] text-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
-        {/* Encabezado */}
         <div className="shrink-0 flex items-center justify-between px-8 py-5 bg-[#3B443F] border-b border-white/10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#D9A441] flex items-center justify-center text-[#171A18] text-2xl">
@@ -293,7 +279,6 @@ export default function FormularioProducto({ id }: Props) {
           </button>
         </div>
 
-        {/* Contenido desplazable */}
         <div className="overflow-y-auto flex-1">
           {errorCarga ? (
             <div className="p-8 flex flex-col items-start gap-4">
@@ -497,7 +482,6 @@ export default function FormularioProducto({ id }: Props) {
                       maxLength={500}
                       value={form.image_url}
                       onChange={(e) => cambiar("image_url", e.target.value)}
-                      placeholder="https://ejemplo.com/imagen.png"
                       className={estiloInput}
                     />
                     <p className="text-xs text-gray-400 mt-2">
@@ -506,7 +490,6 @@ export default function FormularioProducto({ id }: Props) {
                     </p>
                   </div>
 
-                  {/* Vista previa */}
                   <div className="w-28 h-28 shrink-0 rounded-xl bg-[#414944] border border-white/10 flex items-center justify-center overflow-hidden">
                     {!form.image_url.trim() ? (
                       <span className="text-xs text-gray-400 text-center px-2">Sin imagen</span>
@@ -515,7 +498,6 @@ export default function FormularioProducto({ id }: Props) {
                         No se pudo cargar
                       </span>
                     ) : (
-                      // Imagen de cualquier dominio: <img> en vez de next/image
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={form.image_url.trim()}

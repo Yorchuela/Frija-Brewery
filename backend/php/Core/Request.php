@@ -5,28 +5,13 @@ namespace Apicore\Core;
 
 use Closure;
 
-/**
- * Everything one request carries while it crosses the pipeline.
- *
- * Layer: core. Request and Response only carry data; neither touches the
- * socket, so middlewares and tests can build and inspect them freely. Only
- * Core\Application reads the request and writes the response back to the client.
- */
 final class Request
 {
-    /** 1 MB cap for request bodies, the same limit as the Python server. */
     public const MAX_BODY_BYTES = 1024 * 1024;
 
-    public ?string $token = null;  // raw bearer token, set by AuthMiddleware
-    public ?array $user = null;    // decoded token payload, set by AuthMiddleware
+    public ?string $token = null;
+    public ?array $user = null;
 
-    /**
-     * @param array<string, string> $query
-     * @param array<string, string> $headers lowercase header names
-     * @param Closure(): string     $readBody reads the body on demand, so a
-     *                                        middleware can reject a request
-     *                                        (401, 413) before it is read
-     */
     public function __construct(
         public string $method,
         public string $path,
@@ -42,12 +27,6 @@ final class Request
         return ($this->readBody)();
     }
 
-    /**
-     * Build the request from the PHP superglobals.
-     *
-     * The body is passed as a closure, so a middleware can reject a request
-     * (401, 413) before it is read.
-     */
     public static function fromGlobals(): self
     {
         return new self(
@@ -60,7 +39,6 @@ final class Request
         );
     }
 
-    /** Request headers with lowercase names (the pipeline never guesses the case). */
     private static function headersFromGlobals(): array
     {
         $collected = [];
@@ -78,7 +56,6 @@ final class Request
         return $collected;
     }
 
-    /** Read the body, rejecting an invalid or oversized Content-Length. */
     private static function readBodyFromGlobals(): string
     {
         $raw = (string) ($_SERVER['CONTENT_LENGTH'] ?? '');
@@ -102,7 +79,6 @@ final class Request
         return $body;
     }
 
-    /** HEAD reuses the GET route: same handler and headers, body suppressed by Core\Application. */
     public static function routeMethod(string $method): string
     {
         return $method === 'HEAD' ? 'GET' : $method;

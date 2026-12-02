@@ -6,16 +6,6 @@ namespace Apicore\Services;
 use Apicore\Core\Logger;
 use Apicore\Core\ServiceUnavailableError;
 
-/**
- * Sends email through the Resend HTTP API (https://resend.com/docs/api-reference/emails/send-email).
- *
- * Uses the curl extension; no Composer package needed. Configured with
- * RESEND_API_KEY and MAIL_FROM in .env.
- *
- * Note: while MAIL_FROM is onboarding@resend.dev (Resend's test sender),
- * Resend only delivers to the email of the Resend account owner. To send to
- * anyone, verify a domain in Resend and use an address of that domain.
- */
 final class ResendMailer
 {
     private const ENDPOINT = 'https://api.resend.com/emails';
@@ -28,15 +18,10 @@ final class ResendMailer
         }
     }
 
-    /** Throws ServiceUnavailableError (503) if Resend does not accept the email. */
     public function send(string $to, string $subject, string $html, string $text): void
     {
         $curl = curl_init(self::ENDPOINT);
 
-        // PHP on Windows (e.g. installed with WinGet) ships without a CA
-        // bundle, so HTTPS fails with "unable to get local issuer
-        // certificate". Use the Windows certificate store instead, unless
-        // php.ini already points curl.cainfo to a bundle.
         if (
             PHP_OS_FAMILY === 'Windows'
             && (string) ini_get('curl.cainfo') === ''
@@ -68,7 +53,6 @@ final class ResendMailer
         curl_close($curl);
 
         if ($body === false || $status < 200 || $status >= 300) {
-            // The reason goes to the server log, never to the client
             $reason = $body === false ? $curlError : (string) $body;
             Logger::exception('Resend rejected the email (HTTP ' . $status . '): ' . $reason);
             throw new ServiceUnavailableError('The email could not be sent');

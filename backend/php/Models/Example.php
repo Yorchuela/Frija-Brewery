@@ -5,18 +5,6 @@ namespace Apicore\Models;
 
 use ValueError;
 
-/**
- * Example model: table definition plus the type conversions of `example`.
- *
- * Layer: models. This entity exists as a reference: it has one column per common
- * MySQL data type and shows where each conversion belongs.
- *
- * - JSON and BLOB are stored in a form MySQL understands and returned in a form
- *   JSON understands (object/array and base64 string).
- * - DECIMAL is returned as a string, never as a float: a float would lose the
- *   precision the column exists to keep.
- * - tinyint(1) becomes a bool and the date/time types become ISO strings.
- */
 final class Example extends BaseModel
 {
     protected const TABLE_NAME = 'example';
@@ -28,21 +16,15 @@ final class Example extends BaseModel
         'ExampleYear', 'ExampleMetadata', 'ExamplePicture',
     ];
 
-    private const JSON_COLUMNS = ['ExampleMetadata'];    // stored as text, returned as object/array
-    private const BINARY_COLUMNS = ['ExamplePicture'];   // stored as bytes, returned as base64
-    private const DECIMAL_COLUMNS = ['ExamplePrice'];    // Decimal -> string (keeps precision)
-    private const BOOLEAN_COLUMNS = ['ExampleActive'];   // tinyint(1) -> bool
-    private const DATE_COLUMNS = ['ExampleBirthDate'];   // date -> 'YYYY-MM-DD'
-    private const DATETIME_COLUMNS = ['ExampleCreatedAt'];  // datetime -> 'YYYY-MM-DD HH:MM:SS'
-    private const TIME_COLUMNS = ['ExampleStartTime'];   // time -> 'HH:MM:SS'
-    private const INTEGER_COLUMNS = ['ExampleYear'];     // year -> int
+    private const JSON_COLUMNS = ['ExampleMetadata'];
+    private const BINARY_COLUMNS = ['ExamplePicture'];
+    private const DECIMAL_COLUMNS = ['ExamplePrice'];
+    private const BOOLEAN_COLUMNS = ['ExampleActive'];
+    private const DATE_COLUMNS = ['ExampleBirthDate'];
+    private const DATETIME_COLUMNS = ['ExampleCreatedAt'];
+    private const TIME_COLUMNS = ['ExampleStartTime'];
+    private const INTEGER_COLUMNS = ['ExampleYear'];
 
-    /**
-     * Encode JSON and BLOB values before they reach the database.
-     *
-     * @param array<string, mixed> $data
-     * @return array<string, mixed>
-     */
     protected function filter(array $data): array
     {
         foreach (self::JSON_COLUMNS as $column) {
@@ -65,12 +47,6 @@ final class Example extends BaseModel
         return parent::filter($data);
     }
 
-    /**
-     * Decode the columns whose driver type is not JSON friendly.
-     *
-     * @param array<string, mixed>|null $row
-     * @return array<string, mixed>|null
-     */
     protected function publicRow(?array $row): ?array
     {
         $row = parent::publicRow($row);

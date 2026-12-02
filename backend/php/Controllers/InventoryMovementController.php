@@ -9,13 +9,6 @@ use PDOException;
 use Apicore\Models\InventoryMovement;
 use Apicore\Schemas\InventoryMovementSchema;
 
-/**
- * Inventory movements (entries, exits and adjustments).
- *
- * - Read: ADMIN every branch; MANAGER and INVENTORY only their own branch.
- * - Register: ADMIN any branch; INVENTORY only its own branch. MANAGER only
- *   watches, and SALES moves stock through sales, not here.
- */
 final class InventoryMovementController extends BaseController
 {
     use BranchScope;
@@ -33,7 +26,6 @@ final class InventoryMovementController extends BaseController
         return $this->model->listMovements($branchId, $page, $size);
     }
 
-    /** Another branch's movement answers 404, so it is not revealed. */
     public function getById(int|string $recordId): ?array
     {
         $branchId = $this->branchFilter(self::READ_ROLES);
@@ -58,8 +50,6 @@ final class InventoryMovementController extends BaseController
         try {
             return $this->model->register($data);
         } catch (PDOException $error) {
-            // 1290: the Spider node of this branch (nodo_sur / nodo_norte) is
-            // read-only. The transaction was rolled back: nothing changed.
             if (($error->errorInfo[1] ?? null) === 1290) {
                 throw new ServiceUnavailableError('The inventory server of this branch is read-only');
             }

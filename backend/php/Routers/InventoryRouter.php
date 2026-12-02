@@ -12,7 +12,6 @@ final class InventoryRouter
 {
     public static function register(Router $router): void
     {
-        // Consultar inventario por sucursal
         $router->addRoute(
             'GET',
             '/inventory/branch/{id}',
@@ -31,7 +30,6 @@ final class InventoryRouter
             },
         );
 
-        // Consultar todo el inventario
         $router->addRoute(
             'GET',
             '/inventory',
@@ -55,7 +53,6 @@ final class InventoryRouter
             },
         );
 
-        // Consultar un registro mediante su llave primaria compuesta
         $router->addRoute(
             'GET',
             '/inventory/branch/{branchId}/item/{inventoryId}',

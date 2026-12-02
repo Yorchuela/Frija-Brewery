@@ -5,7 +5,6 @@ export type Proveedor = {
   nombre: string;
   contacto: string;
   pais: string;
-  // ACTIVE, INACTIVE o SUSPENDED
   estado: string;
 };
 
@@ -26,7 +25,6 @@ export default function ProveedorBloque({
   estado,
   onModificar,
 }: ProveedorBloqueProps) {
-  // Toma la primera letra del nombre para el avatar circular
   const inicial = nombre.trim().charAt(0).toUpperCase() || "?";
   const activo = estado === "ACTIVE";
 
@@ -39,7 +37,6 @@ export default function ProveedorBloque({
           : "bg-[#432c2d] hover:bg-[#4e3435]"
       }`}
     >
-      {/* COLUMNA: Nombre + Avatar + Estado Inactivo */}
       <td className="py-3.5 px-6">
         <div className="flex items-center gap-4">
           <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-sm font-semibold text-gray-200 shrink-0">
@@ -54,20 +51,16 @@ export default function ProveedorBloque({
         </div>
       </td>
 
-      {/* COLUMNA: Contacto */}
       <td className="py-3.5 px-6 text-sm text-gray-300">{contacto || "—"}</td>
 
-      {/* COLUMNA: País */}
       <td className="py-3.5 px-6 text-sm text-gray-300">{pais}</td>
 
-      {/* COLUMNA: Acciones */}
       <td className="py-3.5 px-6">
         <button
           type="button"
           onClick={() => onModificar?.(id)}
           className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-[#d9a441] transition-colors cursor-pointer"
         >
-          {/* Icono de engrane */}
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"

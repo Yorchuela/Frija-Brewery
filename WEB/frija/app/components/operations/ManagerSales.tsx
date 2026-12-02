@@ -6,15 +6,13 @@ import FrijaSkeleton from "../FrijaSkeleton";
 import { clearSession, decodeToken, getToken } from "@/lib/auth";
 import { apiGet, esCancelacion, SesionExpirada, SucursalAPI } from "@/lib/api";
 
-// Campos de GET /sales que usa esta pantalla (ver backend/php/docs/ventas.md).
-// Para el gerente, la API ya devuelve solo las ventas de SU sucursal.
 interface VentaAPI {
   sale_id: number;
-  sale_date: string; // ISO 8601 en UTC
+  sale_date: string;
   salesperson_name: string;
   customer_name: string | null;
   total: string;
-  status: string; // PAID, PENDING o CANCELLED
+  status: string;
   payment_methods?: string[];
   items?: { product_name: string; quantity: number; unit_price: string }[];
   cancellation_reason?: string | null;
@@ -40,11 +38,9 @@ const fechaHora = (d: Date) =>
     minute: "2-digit",
   });
 
-/** "YYYY-MM-DD" en hora local, para comparar con los campos Desde/Hasta. */
 const diaLocal = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-// Mensajes de la API traducidos para el gerente.
 const MENSAJES: Record<string, string> = {
   "Your account has no branch assigned": "No tienes una sucursal asignada. Pide al administrador que te asigne una.",
   "Only SALES, MANAGER and ADMIN users can view sales": "Tu rol no puede consultar ventas.",
@@ -80,8 +76,6 @@ export default function ManagerSales() {
       setCargando(true);
       setError("");
       try {
-        // Las ventas ya vienen filtradas por la sucursal del gerente (la API
-        // la toma de su usuario); el nombre de la sucursal es para el título.
         const [lista, usuario] = await Promise.all([
           apiGet<VentaAPI[]>("/sales", token, signal),
           apiGet<{ branch_id: number | null }>(`/users/${usuarioId}`, token, signal),
@@ -110,7 +104,6 @@ export default function ManagerSales() {
     return () => controller.abort();
   }, [router, actualizar]);
 
-  // Filtros (en el navegador: la sucursal ya la filtró la API)
   const texto = busqueda.trim().toLowerCase().replace(/^#/, "");
   const filtradas = ventas.filter((v) => {
     const fecha = new Date(v.sale_date);
@@ -256,7 +249,6 @@ export default function ManagerSales() {
                           </td>
                         </tr>
 
-                        {/* DETALLE: productos y pagos */}
                         {expandida && (
                           <tr className="bg-[#232925]">
                             <td colSpan={6} className="px-10 py-4 text-sm text-gray-300">

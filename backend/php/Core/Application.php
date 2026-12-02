@@ -13,20 +13,11 @@ use Apicore\Services\TokenService;
 use Closure;
 use ValueError;
 
-/**
- * Composition root: settings, route table, pipeline and response emission.
- *
- * Layer: entry point (the counterpart of server.py + main.py in Python). It is
- * the only place that reads the request and writes the response; the pipeline
- * and the router stay transport-agnostic.
- */
 final class Application
 {
-    // Written by emit() itself: a Response must not set them again.
     private const RESERVED_HEADERS = ['content-type', 'content-length'];
 
     private Router $router;
-    /** @var Closure(Request): Response */
     private Closure $pipeline;
 
     public function __construct(private Settings $settings)
@@ -34,7 +25,6 @@ final class Application
         $this->router = new Router();
         RouterRegistry::registerAll($this->router);
 
-        // The authenticator is the only place the pipeline learns how a token is decoded
         $authenticator = static fn (string $token): array => TokenService::decodeToken($token);
 
         $this->pipeline = Pipeline::build(
@@ -48,11 +38,6 @@ final class Application
         );
     }
 
-    /**
-     * Configure logging and validate settings before serving.
-     *
-     * A misconfigured server fails immediately instead of on the first request.
-     */
     public static function boot(): self
     {
         Logger::configure();
@@ -74,7 +59,6 @@ final class Application
         $this->emit(($this->pipeline)($request), $request->method !== 'HEAD');
     }
 
-    /** Handle protocol-specific routes and delegate application routes to Router. */
     private function dispatch(Request $request): Response
     {
         if ($request->method === 'OPTIONS') {
@@ -85,7 +69,6 @@ final class Application
             return new Response(204, null, ['Allow' => $allow]);
         }
 
-        // HEAD uses GET's route and headers, but emit() suppresses its body
         return $this->router->dispatch(
             Request::routeMethod($request->method),
             $request->path,
@@ -96,7 +79,6 @@ final class Application
         );
     }
 
-    /** Serialize a Response and send it, mirroring the Python server's rules. */
     private function emit(Response $response, bool $sendBody): void
     {
         http_response_code($response->status);
@@ -111,7 +93,6 @@ final class Application
         }
 
         if ($response->status === 204) {
-            // A 204 carries no body, so RFC 7230 forbids Content-Length and Content-Type
             ini_set('default_mimetype', '');
             header_remove('Content-Type');
         } else {

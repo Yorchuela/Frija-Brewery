@@ -49,7 +49,6 @@ const CONFIG: Record<Modulo, {
       ["branch_name", "Sucursal"],
       ["stock", "Existencias"],
       ["minimum_stock", "Stock mínimo"],
-      // Unidades que faltan para volver al mínimo (se calcula al cargar)
       ["faltantes", "Faltan"]
     ]
   },
@@ -550,9 +549,6 @@ export default function OperationsTable({
         }
 
         if (modulo === "lowstock") {
-          // Misma regla que Inventario (estadoStock): un producto agotado
-          // (0 unidades) también necesita surtirse, así que se incluye junto
-          // con los que están en o por debajo de su stock mínimo.
           const prioridad: Record<string, number> = { Agotado: 0, "Stock bajo": 1 };
 
           registros = registros
@@ -564,7 +560,6 @@ export default function OperationsTable({
                 0
               )
             }))
-            // Primero los agotados, luego los que más unidades necesitan
             .sort((a, b) =>
               prioridad[estadoStock(a)] - prioridad[estadoStock(b)]
               || Number(b.faltantes) - Number(a.faltantes)
@@ -575,7 +570,6 @@ export default function OperationsTable({
           setDatos(registros);
           setPagina(1);
         }
-
       } catch (err) {
         if (controller.signal.aborted) return;
 
@@ -696,7 +690,6 @@ export default function OperationsTable({
 
     if (modulo === "inventory" || modulo === "lowstock") {
       columnas.push(["estado_stock", "Estado de existencias"]);
-      // Stock bajo ya trae la columna de faltantes en pantalla
       if (!columnas.some(([campo]) => campo === "faltantes")) {
         columnas.push(["faltantes", "Unidades faltantes"]);
       }
@@ -1171,7 +1164,6 @@ export default function OperationsTable({
           title: "Reporte Excel generado",
           message: `Se solicitó la descarga del archivo Excel con ${visibles.length} registros.`
         });
-
       } catch (err) {
         console.error(err);
         notify({
@@ -1394,7 +1386,6 @@ export default function OperationsTable({
                         )}
                       </td>
                     ))}
-
 
                     {(modulo === "imports" || modulo === "products") && (
                       <td className="py-3 px-6">

@@ -8,13 +8,10 @@ use Apicore\Controllers\InventoryMovementController;
 use Apicore\Core\ForbiddenError;
 use ReflectionClass;
 
-/** Branch rules for inventory and movements (rejections before the database). */
 final class BranchScopeTest extends TestCase
 {
-    /** @param class-string $class */
     private static function as(string $class, string $role): object
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 99, 'role' => $role];
         return $controller;

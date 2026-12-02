@@ -14,14 +14,12 @@ export default function LogoutButton() {
 
     try {
       if (token) {
-        // Revoca el token en la API para que ya no sirva.
         await fetch(`${API_URL}/auth/logout`, {
           method: "POST",
           headers: authHeaders(token),
         });
       }
     } catch (error) {
-      // Aunque la API no responda, la sesión local se cierra igual.
       console.error("No se pudo revocar el token en la API:", error);
     } finally {
       clearSession();

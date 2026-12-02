@@ -40,18 +40,13 @@ final class AuthController extends BaseController
             throw new ValueError('Persistent must be a boolean');
         }
 
-        // Normalize username for rate limiting.
         $key = strtolower($username);
         $limiter = self::limiter();
 
-        // Atomically checks and registers the login attempt.
         $limiter->attempt($key);
 
-        // FRIJA uses email as the login identifier.
-        $user = $this->model->findByUsername($username);
+        $user = $this->model->findLoginAccount($username);
 
-        // Always verify a password to reduce account enumeration
-        // through timing differences.
         $passwordHash = $user !== null
             ? (string) $user['password']
             : self::dummyHash();
@@ -69,7 +64,6 @@ final class AuthController extends BaseController
             throw new UnauthorizedError('Invalid credentials');
         }
 
-        // Successful login clears the attempt counter.
         $limiter->reset($key);
 
         $settings = Settings::instance();
@@ -100,22 +94,15 @@ final class AuthController extends BaseController
 
     // --- Password recovery: /auth/forgot-password, /verify-code, /reset-password ---
 
-    /** Emails sent per address every 15 minutes. */
     private const RESET_EMAILS = 3;
-    /** Code checks per address every 15 minutes (1,000,000 possible codes). */
     private const RESET_CHECKS = 5;
     private const MIN_PASSWORD = 8;
 
-    /**
-     * Step 1: email a 6-digit code. Always answers the same, whether the
-     * email exists or not, so it cannot be used to find accounts.
-     */
     public function forgotPassword(array $data): void
     {
         $email = self::emailFrom($data);
         $settings = Settings::instance();
 
-        // Configuration problems are reported before anything else (503)
         $service = new PasswordResetService($settings->PASSWORD_RESET_SECRET);
         $mailer = new ResendMailer($settings->RESEND_API_KEY, $settings->MAIL_FROM);
 
@@ -145,11 +132,6 @@ final class AuthController extends BaseController
         );
     }
 
-    /**
-     * Step 2: check the code and return a short-lived token for step 3.
-     *
-     * @return array{reset_token: string}
-     */
     public function verifyCode(array $data): array
     {
         $email = self::emailFrom($data);
@@ -177,7 +159,6 @@ final class AuthController extends BaseController
         return ['reset_token' => $service->tokenFor((int) $user['user_id'], (string) $user['password'])];
     }
 
-    /** Step 3: save the new password and close every open session. */
     public function resetPassword(array $data): void
     {
         $email = self::emailFrom($data);
@@ -201,7 +182,6 @@ final class AuthController extends BaseController
         $userId = (int) $user['user_id'];
         $service->checkToken($token, $userId, (string) $user['password']);
 
-        // Changing the hash also invalidates this token and any emailed code
         $this->model->update($userId, ['password' => Security::hashPassword($password)]);
 
         $tokens = new UserToken();
@@ -211,11 +191,9 @@ final class AuthController extends BaseController
             $tokens->close();
         }
 
-        // The user can log in right away even after failed attempts
         self::limiter()->reset(strtolower($email));
     }
 
-    /** Lower-cased, validated "Email" field. */
     private static function emailFrom(array $data): string
     {
         $email = $data['Email'] ?? null;

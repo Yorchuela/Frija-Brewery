@@ -10,16 +10,8 @@ use Apicore\Core\Response;
 use Closure;
 use Throwable;
 
-/**
- * Structured request log: IP METHOD ROUTE STATUS DURATIONms.
- *
- * Layer: middlewares (cross-cutting). Sits inside ErrorMiddleware, so it logs
- * the status of a failed request too, before the error is translated into a
- * response.
- */
 final class LoggingMiddleware extends Middleware
 {
-    /** Times every request and logs one line per request, whatever its outcome. */
     public function handle(Request $request, Closure $next): Response
     {
         $start = microtime(true);

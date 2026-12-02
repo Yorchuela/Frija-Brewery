@@ -5,7 +5,6 @@ namespace Apicore\Tests;
 
 use Apicore\Core\Response;
 
-/** Response: the value object every layer returns. */
 final class ResponseTest extends TestCase
 {
     public function testDefaultsTo200WithNoPayload(): void

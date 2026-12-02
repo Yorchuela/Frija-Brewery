@@ -11,10 +11,8 @@ use Apicore\Middlewares\AuthMiddleware;
 use Apicore\Middlewares\CorsMiddleware;
 use Apicore\Middlewares\LoggingMiddleware;
 
-/** Middlewares: CORS headers, bearer parsing and the logging pass-through. */
 final class MiddlewaresTest extends TestCase
 {
-    /** @param array<string, string> $headers */
     private function request(string $method, string $path, array $headers = []): Request
     {
         return new Request($method, $path, [], $headers, '127.0.0.1', static fn (): string => '');

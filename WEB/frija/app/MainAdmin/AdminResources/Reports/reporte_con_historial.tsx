@@ -4,14 +4,7 @@ import { useState } from "react";
 import HistorialVentas from "@/app/components/HistorialVentas";
 import ReporteVentas from "./reporte_ventas";
 
-/**
- * Reporte del administrador: ventas de la semana (gráfica, selector de
- * semana y ventas por producto en la columna izquierda del layout) y el historial
- * de ventas con filtros y la opción de cancelar. Sin `branchId`, de todas
- * las sucursales.
- */
 export default function ReporteConHistorial({ branchId }: { branchId?: number }) {
-  // Sube al cancelar una venta para que la gráfica vuelva a pedir sus datos
   const [version, setVersion] = useState(0);
 
   return (

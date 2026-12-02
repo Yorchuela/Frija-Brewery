@@ -30,7 +30,6 @@ export default function TablaProductos() {
 
     const controller = new AbortController();
 
-    // Productos más marcas y categorías para mostrar nombres en vez de ids.
     Promise.all([
       apiGet<ProductoAPI[]>("/products", token, controller.signal),
       apiGet<MarcaAPI[]>("/brands", token, controller.signal),
@@ -88,7 +87,6 @@ export default function TablaProductos() {
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
-        {/* ENCABEZADO: Título + Breadcrumb a la izquierda, Buscador + Botón a la derecha */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Productos</h1>

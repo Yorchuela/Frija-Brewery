@@ -1,21 +1,10 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Unit test runner: discovers *Test.php next to this file and runs every
- * public test* method, printing the same OK/FAILED report as the Python suite.
- *
- * Layer: tests. No composer, no PHPUnit: `php tests/run.php`.
- *
- * Exit code 0 when everything passes, 1 otherwise, so CI can gate on it.
- */
-
 use Apicore\Tests\TestCase;
 
 require dirname(__DIR__) . '/Core/Autoloader.php';
 
-// The tests live in a lowercase directory, so map the namespace explicitly
-// instead of relying on PSR-4 case-insensitive matching (macOS only).
 spl_autoload_register(static function (string $class): void {
     $prefix = 'Apicore\\Tests\\';
     if (!str_starts_with($class, $prefix)) {

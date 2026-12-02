@@ -14,15 +14,11 @@ interface Formulario {
   maternal_last_name: string;
   email: string;
   phone: string;
-  // ACTIVE o SUSPENDED; BLOCKED solo lo cambia el administrador
   status: string;
-  // Opcional. Vacía: sin acceso (alta) o sin cambio (edición)
   password: string;
 }
 
 const MIN_PASSWORD = 8;
-// Si la API no responde en este tiempo, se muestra un error en vez de
-// quedarse en "Guardando...".
 const LIMITE_MS = 15000;
 
 const VACIO: Formulario = {
@@ -35,7 +31,6 @@ const VACIO: Formulario = {
   password: "",
 };
 
-// Mensajes de la API traducidos para el vendedor.
 const MENSAJES_API: Record<string, string> = {
   "Email already exists": "Ese correo ya está registrado.",
   "email must be a valid email address": "El correo no tiene un formato válido.",
@@ -56,7 +51,6 @@ const estiloInput =
   "w-full bg-[#4c514d] text-white text-sm px-4 py-2.5 rounded-lg border border-transparent focus:border-[#d9a441] focus:outline-none transition-colors";
 
 interface Props {
-  // Sin id se registra un cliente nuevo; con id se corrigen sus datos.
   id?: string;
 }
 
@@ -70,7 +64,6 @@ export default function FormularioCliente({ id }: Props) {
   const [error, setError] = useState("");
   const [verPassword, setVerPassword] = useState(false);
 
-  // Al editar, cargar los datos actuales del cliente.
   useEffect(() => {
     if (!editando) return;
 
@@ -133,7 +126,6 @@ export default function FormularioCliente({ id }: Props) {
       return;
     }
 
-    // La API recorta espacios y guarda los opcionales vacíos como NULL.
     const datos: Record<string, string> = {
       first_name: form.first_name,
       paternal_last_name: form.paternal_last_name,
@@ -141,11 +133,9 @@ export default function FormularioCliente({ id }: Props) {
       email: form.email,
       phone: form.phone,
     };
-    // Un cliente nuevo siempre queda activo; un bloqueado no cambia de estado.
     if (editando && form.status !== "BLOCKED") {
       datos.status = form.status;
     }
-    // La contraseña solo se manda si se escribió una.
     if (form.password) {
       datos.password = form.password;
     }
@@ -178,8 +168,6 @@ export default function FormularioCliente({ id }: Props) {
         );
       }
 
-      // Next.js conserva esta pantalla oculta al volver a la lista: sin esto el
-      // botón aparece congelado en "Guardando..." al reabrirla.
       setEnviando(false);
       router.push(LISTA);
     } catch (err) {
@@ -225,7 +213,6 @@ export default function FormularioCliente({ id }: Props) {
           <p className="text-sm text-gray-400">Cargando cliente...</p>
         ) : (
           <form onSubmit={guardar} className="flex flex-col gap-10 mt-2">
-            {/* BLOQUE 1: Nombre y apellidos */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6">
               <div>
                 <label htmlFor="first_name" className="block text-sm font-medium text-gray-200 mb-2">
@@ -272,7 +259,6 @@ export default function FormularioCliente({ id }: Props) {
               </div>
             </div>
 
-            {/* BLOQUE 2: Contacto */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-200 mb-2">
@@ -304,7 +290,6 @@ export default function FormularioCliente({ id }: Props) {
               </div>
             </div>
 
-            {/* BLOQUE 3: Contraseña (opcional) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6">
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-gray-200 mb-2">

@@ -42,7 +42,6 @@ final class InventoryMovement extends BaseModel
         try {
             $this->pdo->beginTransaction();
 
-            // Validate and lock the branch first.
             $branchCheck = $this->pdo->prepare(
                 'SELECT status
                  FROM branches
@@ -59,7 +58,6 @@ final class InventoryMovement extends BaseModel
                 );
             }
 
-            // Validate and lock the product.
             $productCheck = $this->pdo->prepare(
                 'SELECT status
                  FROM products
@@ -76,7 +74,6 @@ final class InventoryMovement extends BaseModel
                 );
             }
 
-            // Find the distributed inventory record.
             $inventoryCheck = $this->pdo->prepare(
                 'SELECT inventory_id, stock
                  FROM inventory_distributed
@@ -97,7 +94,6 @@ final class InventoryMovement extends BaseModel
                 $currentStock = 0;
             }
 
-            // Calculate the resulting stock.
             $newStock = match ($type) {
                 'IN' => $currentStock + $quantity,
                 'OUT' => $currentStock - $quantity,
@@ -108,7 +104,6 @@ final class InventoryMovement extends BaseModel
                 throw new ValueError('Insufficient stock');
             }
 
-            // Create the distributed inventory record if necessary.
             if (!$inventoryExists) {
                 $idService = new InventoryIdService();
                 $inventoryId = $idService->next();
@@ -126,7 +121,6 @@ final class InventoryMovement extends BaseModel
                     $newStock,
                 ]);
             } elseif ($newStock !== $currentStock) {
-                // Update only when the stock actually changes.
                 $updateInventory = $this->pdo->prepare(
                     'UPDATE inventory_distributed
                      SET stock = ?
@@ -146,10 +140,8 @@ final class InventoryMovement extends BaseModel
                 }
             }
 
-            // Keep the local copy of the inventory up to date.
             $this->mirrorLocalInventory($branchId, $productId);
 
-            // Register movement history locally.
             $insertMovement = $this->pdo->prepare(
                 'INSERT INTO inventory_movements
                     (branch_id, product_id, type, quantity, reason)
@@ -178,11 +170,6 @@ final class InventoryMovement extends BaseModel
         }
     }
 
-    /**
-     * Movement history; with $branchId, only that branch.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listMovements(?int $branchId, ?int $page = null, ?int $size = null): array
     {
         $sql = 'SELECT * FROM inventory_movements';

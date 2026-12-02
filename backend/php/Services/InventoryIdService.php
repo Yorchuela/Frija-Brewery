@@ -8,19 +8,10 @@ use PDO;
 use PDOException;
 use RuntimeException;
 
-/**
- * Generates the inventory_id for new rows of inventory_distributed.
- *
- * Spider tables cannot use AUTO_INCREMENT across nodes, so the id is chosen
- * here. If the database has the `inventory_id_sequence` table it is used;
- * otherwise (the table was never created) the next id is the highest one in
- * use + 1, looking at both inventory_distributed and the local `inventory`.
- */
 final class InventoryIdService
 {
     private PDO $pdo;
 
-    /** Last id handed out by this instance (one operation can create several rows). */
     private int $lastIssued = 0;
 
     public function __construct()
@@ -33,15 +24,12 @@ final class InventoryIdService
         try {
             $id = $this->fromSequence($sequenceName);
         } catch (PDOException $error) {
-            // 1146 = table does not exist: use the highest id in use instead
             if ((int) ($error->errorInfo[1] ?? 0) !== 1146) {
                 throw $error;
             }
             $id = $this->fromHighestId();
         }
 
-        // The rows created earlier in the same operation are not committed
-        // yet, so they are not visible from this connection: never repeat one.
         $id = max($id, $this->lastIssued + 1);
 
         if ($id <= 0) {

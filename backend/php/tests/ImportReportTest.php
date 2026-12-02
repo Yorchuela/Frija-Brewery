@@ -8,13 +8,10 @@ use Apicore\Core\ForbiddenError;
 use ReflectionClass;
 use ValueError;
 
-/** GET /imports report: role and date-range rules (no database). */
 final class ImportReportTest extends TestCase
 {
-    /** @param array<string, mixed> $query */
     private static function controllerAs(string $role, array $query = []): ImportController
     {
-        // Skip the constructor: it would open a database connection
         $controller = (new ReflectionClass(ImportController::class))->newInstanceWithoutConstructor();
         $controller->authUser = ['sub' => 1, 'role' => $role];
         $controller->query = $query;

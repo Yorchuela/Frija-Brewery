@@ -5,23 +5,14 @@ namespace Apicore\Tests;
 
 use Throwable;
 
-/**
- * Minimal assertion base class for the PHP unit tests.
- *
- * Layer: tests. It replaces PHPUnit so the project needs no composer install:
- * a student runs `php tests/run.php` and gets the same OK/FAILED report the
- * Python suite prints.
- */
 abstract class TestCase
 {
     private int $assertions = 0;
 
-    /** Hook run before each test method. */
     public function setUp(): void
     {
     }
 
-    /** Hook run after each test method, even when it fails. */
     public function tearDown(): void
     {
     }
@@ -77,11 +68,6 @@ abstract class TestCase
         }
     }
 
-    /**
-     * Assert that $callable throws $class (or a subclass) and return the error.
-     *
-     * @param class-string<Throwable> $class
-     */
     protected function assertThrows(string $class, callable $callable, string $message = ''): Throwable
     {
         $this->assertions++;

@@ -14,10 +14,6 @@ final class Brand extends BaseModel
         'status',
     ];
 
-    /**
-     * Products reference brands, so a brand is never removed:
-     * DELETE marks it INACTIVE.
-     */
     public function delete(int|string $recordId): bool
     {
         return $this->update($recordId, [

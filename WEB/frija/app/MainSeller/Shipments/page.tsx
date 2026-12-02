@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
-// Cambia estas rutas si esta pantalla vive en otro panel (p. ej. /MainAdmin).
 const RUTA_INICIO = "/MainSeller";
 const RUTA_PUNTO_DE_VENTA = "/MainSeller";
 
-// Campos que devuelve GET /shipments (ver backend/php/Models/Shipment.php).
 interface EnvioAPI {
   shipment_id: number;
   customer_name: string | null;
@@ -24,7 +22,6 @@ interface Envio {
   estado: string;
 }
 
-// Valores del estado en la base (shipments.status), con su nombre en pantalla.
 const ESTADOS: Record<string, string> = {
   PENDING: "Pendiente",
   PREPARING: "Preparando",
@@ -33,7 +30,6 @@ const ESTADOS: Record<string, string> = {
   CANCELLED: "Cancelado",
 };
 
-// Solo se puede cancelar un envío que aún no sale (la API aplica la misma regla).
 const puedeCancelar = (estado: string) =>
   estado === "PENDING" || estado === "PREPARING";
 
@@ -64,7 +60,6 @@ function EnvioBloque({ envio, cancelando, onCancelar }: FilaProps) {
           : "bg-[#323933] hover:bg-[#3a423b]"
       }`}
     >
-      {/* COLUMNA: Envío + Cliente */}
       <td className="py-3.5 px-6">
         <div className="flex items-center gap-4">
           <div className="w-8 h-8 rounded-full bg-[#202521] border border-gray-700 flex items-center justify-center text-xs font-semibold text-gray-200 shrink-0">
@@ -76,15 +71,12 @@ function EnvioBloque({ envio, cancelando, onCancelar }: FilaProps) {
         </div>
       </td>
 
-      {/* COLUMNA: Destino */}
       <td className="py-3.5 px-6 text-sm text-gray-300">{envio.destino}</td>
 
-      {/* COLUMNA: Estado */}
       <td className={`py-3.5 px-6 text-sm font-medium ${colorEstado(envio.estado)}`}>
         {ESTADOS[envio.estado] ?? envio.estado}
       </td>
 
-      {/* COLUMNA: Acciones */}
       <td className="py-3.5 px-6">
         {!puedeCancelar(envio.estado) ? (
           <span className="text-sm text-gray-600">—</span>
@@ -114,7 +106,6 @@ function EnvioBloque({ envio, cancelando, onCancelar }: FilaProps) {
             onClick={() => setConfirmando(true)}
             className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-red-400 transition-colors cursor-pointer"
           >
-            {/* Icono de cancelar */}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -144,7 +135,6 @@ export default function TablaEnvios() {
   const [errorAccion, setErrorAccion] = useState("");
   const [cancelandoId, setCancelandoId] = useState<number | string | null>(null);
 
-  // Obtener los envíos desde el backend
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -213,7 +203,6 @@ export default function TablaEnvios() {
     return () => controller.abort();
   }, [router]);
 
-  // Cancelar un envío (cambia su estado a CANCELLED)
   const cancelarEnvio = async (id: number | string) => {
     const token = getToken();
     if (!token) {
@@ -255,7 +244,6 @@ export default function TablaEnvios() {
     }
   };
 
-  // Filtrar envíos por cliente, destino, estado o número
   const termino = busqueda.toLowerCase();
   const enviosFiltrados = envios.filter(
     (envio) =>

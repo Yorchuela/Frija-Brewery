@@ -6,39 +6,14 @@ namespace Apicore\Schemas;
 use Apicore\Services\SaleCalculator;
 use ValueError;
 
-/**
- * Payload of POST /sales:
- *
- *   {
- *     "customer_id": 5,                       // optional, null = walk-in customer
- *     "items":    [{"product_id": 3, "quantity": 2}, ...],
- *     "payments": [{"method": "CASH", "amount": 50}, {"method": "CARD", "amount": 24.24}]
- *   }
- *
- * Prices, totals, branch and seller are never accepted from the client: the
- * server reads them from the database and the token.
- */
 final class SaleSchema
 {
     public const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER'];
 
     private const MAX_ITEMS = 100;
     private const MAX_PAYMENTS = 10;
-    private const MAX_QUANTITY = 65535; // sale_details.quantity is SMALLINT UNSIGNED
+    private const MAX_QUANTITY = 65535;
 
-    /**
-     * Validate the payload and return it normalized.
-     *
-     * Repeated products are merged into one line (quantities added), and
-     * payment amounts are converted to integer cents.
-     *
-     * @param array<string, mixed> $data
-     * @return array{
-     *   customer_id: int|null,
-     *   items: array<int, int>,
-     *   payments: list<array{method: string, cents: int}>
-     * }
-     */
     public static function normalize(array $data): array
     {
         $unknown = array_diff(array_keys($data), ['customer_id', 'items', 'payments']);
@@ -55,13 +30,11 @@ final class SaleSchema
         ];
     }
 
-    /** JSON array (not object): keys 0..n-1. array_is_list() needs PHP 8.1. */
     private static function isList(array $value): bool
     {
         return array_keys($value) === range(0, count($value) - 1);
     }
 
-    /** @return array<int, int> product_id => quantity */
     private static function items(mixed $items): array
     {
         if (!is_array($items) || !self::isList($items) || $items === []) {
@@ -99,13 +72,11 @@ final class SaleSchema
             }
         }
 
-        // Fixed order: inventory rows are always locked in the same sequence
         ksort($merged);
 
         return $merged;
     }
 
-    /** @return list<array{method: string, cents: int}> */
     private static function payments(mixed $payments): array
     {
         if (!is_array($payments) || !self::isList($payments) || $payments === []) {

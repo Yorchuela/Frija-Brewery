@@ -12,9 +12,6 @@ import {
   SucursalAPI,
 } from "@/lib/api";
 
-// Estado del inventario: una fila por producto en cada sucursal
-// (inventory_distributed). Un mismo producto cuenta una vez por sucursal.
-
 type Estado = "DISPONIBLE" | "BAJO" | "AGOTADO" | "SIN_DATOS";
 
 interface Fila {
@@ -50,7 +47,6 @@ const ESTADOS: Record<Estado, { etiqueta: string; clase: string }> = {
 
 const entero = new Intl.NumberFormat("es-MX");
 
-/** Misma regla que la gráfica del inicio y el módulo de Inventario. */
 function calcularEstado(stock: number, minimo: number): Estado {
   if (!Number.isFinite(stock) || stock < 0) return "SIN_DATOS";
   if (stock === 0) return "AGOTADO";
@@ -71,7 +67,6 @@ interface EncabezadoProps {
   derecha?: boolean;
 }
 
-/** Encabezado de columna que ordena la tabla al hacer clic. */
 function Encabezado({ col, orden, asc, onOrdenar, children, derecha }: EncabezadoProps) {
   return (
     <th
@@ -192,7 +187,6 @@ export default function ReporteEstadoInventario() {
         typeof va === "number" && typeof vb === "number"
           ? va - vb
           : String(va).localeCompare(String(vb), "es");
-      // Dentro de la misma sucursal, los productos van en orden alfabético
       if (cmp === 0) cmp = a.producto.localeCompare(b.producto, "es");
       return asc ? cmp : -cmp;
     });
@@ -214,7 +208,6 @@ export default function ReporteEstadoInventario() {
       setAsc(col === "sucursal" || col === "producto");
     }
   };
-
 
   const hayFiltros = busqueda || sucursal || estado;
 

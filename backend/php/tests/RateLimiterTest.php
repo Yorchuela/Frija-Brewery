@@ -6,7 +6,6 @@ namespace Apicore\Tests;
 use Apicore\Core\RateLimiter;
 use Apicore\Core\TooManyRequestsError;
 
-/** RateLimiter tests. */
 final class RateLimiterTest extends TestCase
 {
     private string $directory;

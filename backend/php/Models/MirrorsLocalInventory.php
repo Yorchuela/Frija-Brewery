@@ -3,20 +3,8 @@ declare(strict_types=1);
 
 namespace Apicore\Models;
 
-/**
- * Keeps the local `inventory` table equal to `inventory_distributed`.
- *
- * The API works with `inventory_distributed` (Spider, split between the
- * nodes). The main server also has a local `inventory` table that nothing
- * updated, so it was left with old numbers. Every operation that changes stock
- * calls mirrorLocalInventory() inside its own transaction: if the operation
- * fails, the copy is rolled back too.
- *
- * Requires $this->pdo (BaseModel).
- */
 trait MirrorsLocalInventory
 {
-    /** Copy the current stock and minimum of a branch/product to `inventory`. */
     protected function mirrorLocalInventory(int $branchId, int $productId): void
     {
         $read = $this->pdo->prepare(
@@ -46,7 +34,6 @@ trait MirrorsLocalInventory
             return;
         }
 
-        // New row: keep the same inventory_id when it is free
         $taken = $this->pdo->prepare('SELECT 1 FROM inventory WHERE inventory_id = ?');
         $taken->execute([(int) $row['inventory_id']]);
         $inventoryId = $taken->fetchColumn() === false ? (int) $row['inventory_id'] : null;

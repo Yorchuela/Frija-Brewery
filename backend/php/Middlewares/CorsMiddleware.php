@@ -8,13 +8,6 @@ use Apicore\Core\Response;
 use Apicore\Core\Settings;
 use Closure;
 
-/**
- * CORS headers for browser clients.
- *
- * Layer: middlewares (cross-cutting). Outermost layer, so the headers are added
- * to every response, including the ones produced by ErrorMiddleware. It never
- * rejects a request: the browser is the one that enforces the policy.
- */
 final class CorsMiddleware extends Middleware
 {
     private const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS';
@@ -34,7 +27,6 @@ final class CorsMiddleware extends Middleware
         $response->headers['Access-Control-Allow-Headers'] = self::ALLOWED_HEADERS;
         $response->headers['Access-Control-Max-Age'] = self::MAX_AGE_SECONDS;
         if ($this->allowOrigin !== '*') {
-            // The response depends on the caller's Origin, so caches must not share it
             $response->headers['Vary'] = 'Origin';
         }
         return $response;

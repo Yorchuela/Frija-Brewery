@@ -251,9 +251,6 @@ final class UserControllerTest extends TestCase
     }
 }
 
-/**
- * Test controller that replaces the real token revocation operation.
- */
 final class TestableUserController extends UserController
 {
     public int $tokenRevocationCount = 0;
@@ -269,9 +266,6 @@ final class TestableUserController extends UserController
     }
 }
 
-/**
- * Simulates the User model without connecting to MariaDB.
- */
 final class UserModelDouble extends BaseModel
 {
     protected const TABLE_NAME = 'users';
@@ -285,14 +279,12 @@ final class UserModelDouble extends BaseModel
 
     public bool $failDelete = false;
 
-    /** @var list<string> */
     public array $lockOrder = [];
 
     public function __construct(
         private array $target,
         private int $activeAdmins
     ) {
-        // No se conecta a MariaDB.
     }
 
     public function transaction(callable $operation): mixed

@@ -11,19 +11,8 @@ use Closure;
 use Throwable;
 use ValueError;
 
-/**
- * Translate exceptions into Response objects, the pipeline's response shape.
- *
- * Layer: middlewares (cross-cutting). Sits inside CorsMiddleware, so every
- * error leaves the pipeline as a uniform JSON body that still carries the CORS
- * headers.
- */
 final class ErrorMiddleware extends Middleware
 {
-    /**
-     * AppError keeps its status code, ValueError is a 400 and anything else a
-     * 500. The traceback is always logged and never returned to the client.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         try {

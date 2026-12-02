@@ -8,15 +8,10 @@ use Apicore\Core\Response;
 use Apicore\Core\Router;
 use ValueError;
 
-/**
- * Customer routes for the point of sale. GET, POST and PATCH only:
- * no PUT (partial corrections) and no DELETE (customers have sales).
- */
 final class CustomerRouter
 {
     public static function register(Router $router): void
     {
-        // Lista de clientes (?page=1&size=20 opcional)
         $router->addRoute(
             'GET',
             '/customers',
@@ -37,7 +32,6 @@ final class CustomerRouter
             },
         );
 
-        // Un cliente
         $router->addRoute(
             'GET',
             '/customers/{id}',
@@ -51,7 +45,6 @@ final class CustomerRouter
             },
         );
 
-        // Registrar cliente (queda CUSTOMER, ACTIVE y sin contraseña)
         $router->addRoute(
             'POST',
             '/customers',
@@ -67,7 +60,6 @@ final class CustomerRouter
             },
         );
 
-        // Corregir datos de contacto
         $router->addRoute(
             'PATCH',
             '/customers/{id}',
@@ -84,7 +76,6 @@ final class CustomerRouter
         );
     }
 
-    /** @param array<string, string> $params */
     private static function id(array $params): int
     {
         $id = filter_var($params['id'], FILTER_VALIDATE_INT);

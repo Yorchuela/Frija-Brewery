@@ -16,10 +16,8 @@ const TITULOS: Record<Tipo, string> = {
   ADJUSTMENT: "Ajuste de inventario"
 };
 
-// Si la API no responde en este tiempo se muestra un error en vez de esperar sin fin.
 const LIMITE_MS = 15000;
 
-// Mensajes de POST /inventory-movements traducidos para el encargado.
 function traducirError(status: number, error?: string): string {
   if (error === "Insufficient stock") return "No hay existencias suficientes para esa salida.";
   if (error === "You can only access your own branch") return "Solo puedes mover inventario de tu sucursal.";
@@ -175,8 +173,6 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
   const campo =
     "w-full rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
 
-  // Guarda el movimiento: la API actualiza el stock de la sucursal y deja el
-  // registro en el historial, todo en una transacción.
   async function registrar() {
     if (!valido || !sucursal || guardando) return;
 
@@ -212,7 +208,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
       if (!respuesta.ok) {
         throw new Error(traducirError(respuesta.status, datos.error));
       }
-      const stockNuevo = resultado; // calculado arriba con el stock actual
+      const stockNuevo = resultado;
 
       setConfirmar(false);
       notify({
@@ -221,7 +217,6 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
         message: `${TITULOS[tipo]} guardada. Existencias de ${seleccionado?.name ?? "el producto"}: ${stockNuevo}.`,
       });
 
-      // Formulario limpio y existencias recargadas desde la base
       setProducto("");
       setCantidad("");
       setMotivo("");

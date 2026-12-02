@@ -6,7 +6,6 @@ namespace Apicore\Tests;
 use Apicore\Models\BaseModel;
 use ValueError;
 
-/** BaseModel: column whitelist and PDO value binding, without a database. */
 final class BaseModelTest extends TestCase
 {
     public function testBindableCastsBooleansToInts(): void
@@ -42,7 +41,6 @@ final class BaseModelTest extends TestCase
     }
 }
 
-/** Test double: skips the database connection and exposes the protected helpers. */
 final class BaseModelDouble extends BaseModel
 {
     protected const TABLE_NAME = 'double';
@@ -51,16 +49,13 @@ final class BaseModelDouble extends BaseModel
 
     public function __construct()
     {
-        // No Database::connection(): these tests never touch SQL
     }
 
-    /** @param list<mixed> $values */
     public static function exposeBindable(array $values): array
     {
         return self::bindable($values);
     }
 
-    /** @param array<string, mixed> $data */
     public static function exposeFilter(array $data): array
     {
         return (new self())->filter($data);

@@ -6,26 +6,12 @@ namespace Apicore\Core;
 use Closure;
 use ValueError;
 
-/**
- * Router: maps HTTP method + URL pattern to a controller action.
- *
- * Layer: core (cross-cutting). It only resolves routes and builds Response
- * objects; it must never contain business logic, SQL or HTTP server code.
- */
 final class Router
 {
-    public const MAX_PAGE_SIZE = 100;  // upper bound for ?size= on list endpoints
+    public const MAX_PAGE_SIZE = 100;
 
-    /** @var list<array{0: string, 1: string, 2: Closure, 3: class-string, 4: bool}> */
     private array $routes = [];
 
-    /**
-     * Register a route.
-     *
-     * pattern: e.g. '/moods/{id}'; each {name} becomes a path parameter.
-     * handler: function(controller, params, body): Response.
-     * public: false (default) requires a valid "Authorization: Bearer <token>".
-     */
     public function addRoute(
         string $method,
         string $pattern,
@@ -37,15 +23,6 @@ final class Router
         $this->routes[] = [$method, '#^' . $regex . '$#', $handler, $controllerClass, $public];
     }
 
-    /**
-     * Register the 6 standard CRUD routes (PUT = full payload, PATCH = partial)
-     * of an entity, reusable by any entity.
-     *
-     * public: makes all routes public. publicMethods: HTTP methods made public
-     * individually (e.g. ['POST'] for a self-registration endpoint).
-     *
-     * @param list<string> $publicMethods
-     */
     public function addCrudRoutes(
         string $path,
         string $controllerClass,
@@ -114,7 +91,6 @@ final class Router
         $this->addRoute('DELETE', $item, $controllerClass, $delete, $public || in_array('DELETE', $publicMethods, true));
     }
 
-    /** Parse the request body: it must be a JSON object. */
     public static function jsonObject(string $body): array
     {
         $decoded = json_decode($body, true);
@@ -127,13 +103,6 @@ final class Router
         return $decoded;
     }
 
-    /**
-     * Parse an optional positive integer query parameter (0 when absent).
-     *
-     * Raises ValueError with a generic message, so no interpreter detail leaks.
-     *
-     * @param array<string, mixed> $query
-     */
     public static function positiveInt(array $query, string $name): int
     {
         $raw = $query[$name] ?? null;
@@ -154,11 +123,6 @@ final class Router
         return $value;
     }
 
-    /**
-     * Routes whose pattern matches $path (any method).
-     *
-     * @return list<array{0: string, 1: string, 2: Closure, 3: class-string, 4: bool}>
-     */
     private function matching(string $path): array
     {
         return array_values(array_filter(
@@ -167,7 +131,6 @@ final class Router
         ));
     }
 
-    /** Return route visibility, or null if this method/path has no route. */
     public function routePublic(string $method, string $path): ?bool
     {
         foreach ($this->matching($path) as $route) {
@@ -178,17 +141,11 @@ final class Router
         return null;
     }
 
-    /**
-     * HTTP methods registered for $path (empty list when no pattern matches).
-     *
-     * @return list<string>
-     */
     public function allowedMethods(string $path): array
     {
         return array_map(static fn (array $route): string => $route[0], $this->matching($path));
     }
 
-    /** Value for the Allow header of $path, or null when no route matches. */
     public function allowHeader(string $path): ?string
     {
         $allowed = $this->allowedMethods($path);
@@ -200,14 +157,6 @@ final class Router
         return implode(', ', $methods);
     }
 
-    /**
-     * Run the matching route with auth context supplied by middleware.
-     *
-     * 404 if no pattern matches the path; 405 if the path exists but not for
-     * that method. A controller (and its DB connection) is created per request.
-     *
-     * @param array<string, mixed> $query
-     */
     public function dispatch(
         string $method,
         string $path,

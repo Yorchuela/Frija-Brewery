@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import ProveedorBloque, { Proveedor } from "./suppliers_list";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
 
-// Estructura que devuelve GET /suppliers
 interface ProveedorAPI {
   supplier_id: number;
   company_name: string;
@@ -87,7 +86,6 @@ export default function TablaProveedores() {
   return (
     <div className="min-h-screen text-white flex flex-col font-sans">
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
-        {/* ENCABEZADO: Título + Breadcrumb a la izquierda, Buscador + Botón a la derecha */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Proveedores</h1>
@@ -109,7 +107,6 @@ export default function TablaProveedores() {
             </p>
           </div>
 
-          {/* Barra de búsqueda y botón Agregar Proveedor */}
           <div className="flex flex-wrap items-center gap-3">
             <input
               type="text"

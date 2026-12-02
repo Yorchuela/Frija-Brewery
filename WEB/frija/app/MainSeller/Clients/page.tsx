@@ -16,7 +16,6 @@ export default function TablaClientes() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  // GET /customers ya devuelve solo usuarios con rol CUSTOMER.
   useEffect(() => {
     const token = getToken();
     if (!token) {
@@ -56,7 +55,6 @@ export default function TablaClientes() {
     return () => controller.abort();
   }, [router]);
 
-  // Filtrar por nombre, correo o teléfono
   const texto = busqueda.toLowerCase();
   const clientesFiltrados = clientes.filter(
     (c) =>
@@ -99,7 +97,6 @@ export default function TablaClientes() {
             </Link>
           </div>
         </div>
-
 
         {/* TABLA DE CLIENTES */}
         <div className="bg-[#2a302b] rounded-xl border border-gray-800 overflow-hidden">

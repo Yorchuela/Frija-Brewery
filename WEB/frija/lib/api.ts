@@ -1,13 +1,7 @@
-// Lectura de la API PHP desde componentes de cliente.
 import { API_URL, authHeaders } from "@/lib/auth";
 
-/** La API respondió 401: el token caducó o fue revocado. */
 export class SesionExpirada extends Error {}
 
-/**
- * GET a una ruta protegida; devuelve `data` de la respuesta.
- * Lanza SesionExpirada con 401 y Error con el mensaje de la API en otros fallos.
- */
 export async function apiGet<T>(
   ruta: string,
   token: string,
@@ -29,12 +23,10 @@ export async function apiGet<T>(
   return resultado.data as T;
 }
 
-/** Una petición cancelada al salir de la página: no es un error que mostrar. */
 export function esCancelacion(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
 }
 
-// Marcas y categorías: catálogos que usan productos.
 export interface MarcaAPI {
   brand_id: number;
   name: string;
@@ -58,12 +50,10 @@ export interface ProductoAPI {
   content_ml: number;
   alcohol_content: string;
   sale_price: string;
-  // URL externa de la imagen; null (o ausente si la columna aún no existe) = sin imagen
   image_url?: string | null;
   status: string;
 }
 
-// Cliente visto desde el punto de venta (GET /customers): solo datos de contacto.
 export interface ClienteAPI {
   user_id: number;
   first_name: string;
@@ -74,7 +64,6 @@ export interface ClienteAPI {
   status: string;
 }
 
-// Sucursal (GET /branches y /branches/{id}).
 export interface SucursalAPI {
   branch_id: number;
   name: string;
@@ -82,9 +71,8 @@ export interface SucursalAPI {
   status: string;
 }
 
-// Reportes del administrador (montos sin IVA, como string con 2 decimales).
 export interface VentaDiaAPI {
-  date: string; // "YYYY-MM-DD", día en hora de Tijuana
+  date: string;
   total: string;
   sales: number;
 }
@@ -96,7 +84,6 @@ export interface VentaProductoAPI {
   revenue: string;
 }
 
-// Inventario por sucursal (GET /inventory): una fila por producto en cada sucursal.
 export interface InventarioAPI {
   inventory_id: number;
   branch_id: number;
@@ -106,5 +93,4 @@ export interface InventarioAPI {
   last_update: string;
 }
 
-/** Un producto en una sucursal tiene stock bajo con menos de estas unidades. */
 export const UMBRAL_STOCK_BAJO = 100;
