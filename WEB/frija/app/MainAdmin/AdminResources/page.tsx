@@ -61,6 +61,12 @@ const reportesRecursos: TarjetaRecurso[] = [
     imagen: "/Images/icons/imports.png",
     href: "/MainAdmin/AdminResources/Imports",
   },
+  {
+    id: "estado-inventario",
+    titulo: "Estado del inventario",
+    imagen: "/Images/icons/inventory_status.svg",
+    href: "/MainAdmin/AdminResources/InventoryStatus",
+  },
 ];
 
 export default function AdministracionRecursosPage() {
