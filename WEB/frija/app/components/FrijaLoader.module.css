@@ -38,21 +38,35 @@
 
 .emblema {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 62px;
   height: 62px;
-  margin-bottom: 1.2rem;
+  margin: 0 auto 1.2rem;
+  flex-shrink: 0;
 }
 
 .anillo {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   border: 2px solid rgba(217, 164, 65, 0.18);
   border-top-color: #d9a441;
   border-radius: 50%;
   animation: girar 1.2s linear infinite;
+}
+
+.logo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  max-width: none;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  margin: 0;
 }
 
 .logo {
