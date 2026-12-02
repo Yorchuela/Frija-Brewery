@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { MENSAJE_TELEFONO, soloDigitos, telefonoValido } from "@/lib/telefono";
 import { apiGet, esCancelacion, SucursalAPI } from "@/lib/api";
 
 const ROLES_CON_SUCURSAL = ["MANAGER", "INVENTORY", "SALES"];
@@ -61,7 +62,7 @@ const MENSAJES_API: Record<string, string> = {
     "Solo un administrador puede modificar a otro administrador.",
   "You can only modify your own account":
     "Solo puedes modificar tu propia cuenta.",
-  "phone must be 15 chars max": "El teléfono admite máximo 15 caracteres.",
+  "phone must be exactly 10 digits": MENSAJE_TELEFONO,
   "Branch does not exist or is not active": "La sucursal elegida no existe o no está activa.",
 };
 
@@ -175,6 +176,11 @@ export default function EditarUsuario() {
     const token = getToken();
     if (!token) {
       router.replace("/");
+      return;
+    }
+
+    if (!telefonoValido(form.phone)) {
+      setFeedback({ tipo: "error", texto: MENSAJE_TELEFONO });
       return;
     }
 
@@ -380,10 +386,12 @@ export default function EditarUsuario() {
                     <input
                       id="phone"
                       type="tel"
-                      maxLength={15}
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      title={MENSAJE_TELEFONO}
                       value={form.phone}
-                      onChange={(e) => cambiar("phone", e.target.value)}
-                      placeholder="Ingresa el teléfono"
+                      onChange={(e) => cambiar("phone", soloDigitos(e.target.value))}
+                      placeholder="10 dígitos"
                       className={estiloInput}
                     />
                   </div>

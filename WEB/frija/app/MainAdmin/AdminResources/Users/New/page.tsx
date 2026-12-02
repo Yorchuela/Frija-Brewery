@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearUsuarioEnBD, ROLES_CON_SUCURSAL } from "./actions";
 import { getToken } from "@/lib/auth";
+import { MENSAJE_TELEFONO, soloDigitos, telefonoValido } from "@/lib/telefono";
 import { apiGet, esCancelacion, SucursalAPI } from "@/lib/api";
 import type { NuevoUsuarioPayload } from "./actions";
 
@@ -104,6 +105,11 @@ export default function AgregarUsuarioPage() {
         tipo: "error",
         texto: "Elige la sucursal: el panel de este rol la necesita para mostrar sus datos.",
       });
+      return;
+    }
+
+    if (!telefonoValido(form.telefono)) {
+      setFeedback({ tipo: "error", texto: MENSAJE_TELEFONO });
       return;
     }
 
@@ -328,14 +334,16 @@ export default function AgregarUsuarioPage() {
                   <input
                     id="telefono"
                     type="tel"
-                    maxLength={15}
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    title={MENSAJE_TELEFONO}
                     disabled={enviando}
                     autoComplete="tel"
                     value={form.telefono}
                     onChange={(e) =>
-                      cambiar("telefono", e.target.value)
+                      cambiar("telefono", soloDigitos(e.target.value))
                     }
-                    placeholder="Ingresa el teléfono"
+                    placeholder="10 dígitos"
                     className={estiloInput}
                   />
 

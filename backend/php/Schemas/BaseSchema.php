@@ -41,6 +41,15 @@ final class BaseSchema
         }
     }
 
+    public static function validatePhone(array $data, string $field = 'phone', bool $partial = false): void
+    {
+        self::validateString($data, $field, partial: $partial);
+        $value = $data[$field] ?? null;
+        if ($value !== null && $value !== '' && !preg_match('/^\d{10}$/', $value)) {
+            throw new ValueError($field . ' must be exactly 10 digits');
+        }
+    }
+
     public static function validateText(
         array $data,
         string $field,

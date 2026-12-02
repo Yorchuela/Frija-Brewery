@@ -36,7 +36,7 @@ final class CustomerSchema
         BaseSchema::validateString($data, 'paternal_last_name', 50, required: true, partial: $partial);
         BaseSchema::validateString($data, 'maternal_last_name', 50, partial: $partial);
         BaseSchema::validateString($data, 'email', 100, required: true, partial: $partial);
-        BaseSchema::validateString($data, 'phone', 15, partial: $partial);
+        BaseSchema::validatePhone($data, partial: $partial);
 
         BaseSchema::validateEnum($data, 'status', self::STATUSES, partial: true);
 

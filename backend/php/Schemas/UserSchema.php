@@ -62,12 +62,7 @@ final class UserSchema
             partial: $partial
         );
 
-        BaseSchema::validateString(
-            $data,
-            'phone',
-            15,
-            partial: $partial
-        );
+        BaseSchema::validatePhone($data, partial: $partial);
 
         BaseSchema::validateInteger(
             $data,

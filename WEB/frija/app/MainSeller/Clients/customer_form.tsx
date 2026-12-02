@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { MENSAJE_TELEFONO, soloDigitos, telefonoValido } from "@/lib/telefono";
 import { apiGet, ClienteAPI, esCancelacion, SesionExpirada } from "@/lib/api";
 
 const LISTA = "/MainSeller/Clients";
@@ -37,7 +38,7 @@ const MENSAJES_API: Record<string, string> = {
   "first_name is required": "El nombre es obligatorio.",
   "paternal_last_name is required": "El apellido paterno es obligatorio.",
   "email is required": "El correo es obligatorio.",
-  "phone must be 15 chars max": "El teléfono admite máximo 15 caracteres.",
+  "phone must be exactly 10 digits": MENSAJE_TELEFONO,
   "password must be at least 8 characters":
     "La contraseña debe tener al menos 8 caracteres.",
   "Only ADMIN can block a customer": "Solo el administrador puede bloquear clientes.",
@@ -118,6 +119,11 @@ export default function FormularioCliente({ id }: Props) {
     const token = getToken();
     if (!token) {
       router.replace("/");
+      return;
+    }
+
+    if (!telefonoValido(form.phone)) {
+      setError(MENSAJE_TELEFONO);
       return;
     }
 
@@ -282,9 +288,12 @@ export default function FormularioCliente({ id }: Props) {
                 <input
                   id="phone"
                   type="tel"
-                  maxLength={15}
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
+                  title={MENSAJE_TELEFONO}
                   value={form.phone}
-                  onChange={(e) => cambiar("phone", e.target.value)}
+                  onChange={(e) => cambiar("phone", soloDigitos(e.target.value))}
+                  placeholder="10 dígitos"
                   className={estiloInput}
                 />
               </div>
