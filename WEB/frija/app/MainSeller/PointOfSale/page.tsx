@@ -419,7 +419,7 @@ export default function NuevaVentaPage() {
             >
               Punto de Venta
             </Link>{" "}
-            &gt;&gt; Nueva Venta
+            &gt; Nueva Venta
           </p>
         </div>
 
@@ -497,7 +497,7 @@ export default function NuevaVentaPage() {
           <aside className="w-full lg:w-[380px] shrink-0 flex flex-col items-center gap-6">
             <div className="w-full bg-[#d9d9d2] rounded-md overflow-hidden flex flex-col min-h-[540px]">
               <div className="bg-[#f3e8cc] px-4 py-2 text-sm italic font-medium">
-                Carrito de compra
+                Carrito
               </div>
 
               <div className="grid grid-cols-[1fr_90px_70px_24px] gap-2 px-4 pt-2 text-[10px] text-gray-700">
