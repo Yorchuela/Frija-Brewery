@@ -54,7 +54,7 @@ export default function MainInventoryLayout({
         {/* INFORMACIÓN DE SESIÓN */}
 
         {/* NAVEGACIÓN */}
-                <nav className="flex min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
+          <nav className="flex min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SECCIONES.map((s, i) => (
             <Link
               key={s.href}
