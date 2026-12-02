@@ -4,19 +4,19 @@ const CONTACTO = [
   {
     icono: "✉",
     etiqueta: "Correo",
-    valor: "contacto@frija.com", // TODO: correo real
+    valor: "contacto@frija.com",
     href: "mailto:contacto@frija.com",
   },
   {
     icono: "☎",
     etiqueta: "Teléfono",
-    valor: "+52 664 000 0000", // TODO: teléfono real
+    valor: "+52 664 000 0000",
     href: "tel:+526640000000",
   },
   {
     icono: "⌖",
     etiqueta: "Ubicación",
-    valor: "Tijuana, Baja California", // TODO: dirección real
+    valor: "Tijuana, Baja California", 
     href: null,
   },
 ];
