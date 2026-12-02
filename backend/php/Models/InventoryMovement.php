@@ -173,6 +173,33 @@ final class InventoryMovement extends BaseModel
         }
     }
 
+    /**
+     * Movement history; with $branchId, only that branch.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listMovements(?int $branchId, ?int $page = null, ?int $size = null): array
+    {
+        $sql = 'SELECT * FROM inventory_movements';
+        $params = [];
+
+        if ($branchId !== null) {
+            $sql .= ' WHERE branch_id = ?';
+            $params[] = $branchId;
+        }
+
+        $sql .= ' ORDER BY movement_id';
+
+        if ($page !== null && $size !== null) {
+            $sql .= ' LIMIT ' . $size . ' OFFSET ' . (($page - 1) * $size);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        return $statement->fetchAll();
+    }
+
     public function delete(int|string $recordId): bool
     {
         throw new ValueError('Inventory movements cannot be deleted');

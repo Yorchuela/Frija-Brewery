@@ -1,9 +1,11 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { crearUsuarioEnBD } from "./actions";
+import { crearUsuarioEnBD, ROLES_CON_SUCURSAL } from "./actions";
+import { getToken } from "@/lib/auth";
+import { apiGet, esCancelacion, SucursalAPI } from "@/lib/api";
 import type { NuevoUsuarioPayload } from "./actions";
 
 const LISTA = "/MainAdmin/AdminResources/Users";
@@ -24,6 +26,7 @@ const VACIO: NuevoUsuarioPayload = {
   telefono: "",
   contrasena: "",
   rol: "",
+  sucursal: "",
 };
 
 const estiloInput =
@@ -42,6 +45,23 @@ export default function AgregarUsuarioPage() {
     useState<NuevoUsuarioPayload>(VACIO);
 
   const [enviando, setEnviando] = useState(false);
+
+  const [sucursales, setSucursales] = useState<SucursalAPI[]>([]);
+
+  // Sucursales activas para el selector
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+
+    const controller = new AbortController();
+    apiGet<SucursalAPI[]>("/branches", token, controller.signal)
+      .then((lista) => setSucursales(lista.filter((s) => s.status === "ACTIVE")))
+      .catch((err) => {
+        if (!esCancelacion(err)) setSucursales([]);
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const [feedback, setFeedback] = useState<{
     tipo: "error" | "exito";
@@ -77,6 +97,14 @@ export default function AgregarUsuarioPage() {
       setFeedback({
         tipo: "error",
         texto: "Completa todos los campos obligatorios.",
+      });
+      return;
+    }
+
+    if (ROLES_CON_SUCURSAL.includes(form.rol) && !form.sucursal) {
+      setFeedback({
+        tipo: "error",
+        texto: "Elige la sucursal: el panel de este rol la necesita para mostrar sus datos.",
       });
       return;
     }
@@ -404,6 +432,43 @@ export default function AgregarUsuarioPage() {
                   </select>
 
                 </div>
+
+                {/* Sucursal: solo para roles que trabajan en una */}
+                {ROLES_CON_SUCURSAL.includes(form.rol) && (
+                  <div>
+                    <label htmlFor="sucursal" className={estiloLabel}>
+                      Sucursal{" "}
+                      <span className="text-[#D9A441]">*</span>
+                    </label>
+
+                    <select
+                      id="sucursal"
+                      required
+                      disabled={enviando}
+                      value={form.sucursal}
+                      onChange={(e) => cambiar("sucursal", e.target.value)}
+                      className={`${estiloInput} cursor-pointer`}
+                    >
+                      <option value="" disabled className="bg-[#29312D] text-white">
+                        Seleccionar
+                      </option>
+
+                      {sucursales.map((s) => (
+                        <option
+                          key={s.branch_id}
+                          value={s.branch_id}
+                          className="bg-[#29312D] text-white"
+                        >
+                          {s.name} ({s.city})
+                        </option>
+                      ))}
+                    </select>
+
+                    <p className="mt-1.5 text-xs text-gray-400">
+                      Solo verá y moverá datos de esta sucursal.
+                    </p>
+                  </div>
+                )}
 
               </div>
 

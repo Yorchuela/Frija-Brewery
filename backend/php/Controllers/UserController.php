@@ -205,6 +205,13 @@ class UserController extends BaseController
             }
         }
 
+        // The assigned branch must exist and be active (null = no branch).
+        // Without this check MariaDB fails with a foreign-key error that the
+        // API would report as "Record already exists".
+        if (isset($data['branch_id']) && !$this->model->branchIsActive((int) $data['branch_id'])) {
+            throw new ValueError('Branch does not exist or is not active');
+        }
+
         $role = $data['role'] ?? null;
 
         // Only ADMIN can assign roles other than CUSTOMER.

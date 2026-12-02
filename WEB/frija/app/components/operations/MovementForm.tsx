@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "../ToastProvider";
 import FrijaSkeleton from "../FrijaSkeleton";
 import { apiGet, SesionExpirada } from "@/lib/api";
-import { getToken, decodeToken, clearSession } from "@/lib/auth";
+import { API_URL, authHeaders, getToken, decodeToken, clearSession } from "@/lib/auth";
 import type { ProductoAPI, InventarioAPI, SucursalAPI } from "@/lib/api";
 
 type Tipo = "IN" | "OUT" | "ADJUSTMENT";
@@ -15,6 +15,22 @@ const TITULOS: Record<Tipo, string> = {
   OUT: "Salida de mercancía",
   ADJUSTMENT: "Ajuste de inventario"
 };
+
+// Si la API no responde en este tiempo se muestra un error en vez de esperar sin fin.
+const LIMITE_MS = 15000;
+
+// Mensajes de POST /inventory-movements traducidos para el encargado.
+function traducirError(status: number, error?: string): string {
+  if (error === "Insufficient stock") return "No hay existencias suficientes para esa salida.";
+  if (error === "You can only access your own branch") return "Solo puedes mover inventario de tu sucursal.";
+  if (error?.startsWith("Only ADMIN and INVENTORY")) return "Tu rol no puede registrar movimientos de inventario.";
+  if (error === "Your account has no branch assigned") return "Tu cuenta no tiene una sucursal asignada.";
+  if (error === "Product is not active or does not exist") return "El producto no está activo.";
+  if (error === "Branch is not active or does not exist") return "La sucursal no está activa.";
+  if (status === 503) return "El inventario de la sucursal no está disponible en este momento. Intenta más tarde.";
+  if (status >= 500) return "Error interno de la API. Revisa la consola del servidor PHP.";
+  return error || "No se pudo registrar el movimiento.";
+}
 
 export default function MovementForm({ tipo }: { tipo: Tipo }) {
   const router = useRouter();
@@ -30,6 +46,7 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [confirmar, setConfirmar] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const [actualizar, setActualizar] = useState(0);
 
   useEffect(() => {
@@ -157,6 +174,76 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
 
   const campo =
     "w-full rounded-xl border border-gray-800 bg-[#414944] px-4 py-3 text-white outline-none focus:border-[#d9a441]";
+
+  // Guarda el movimiento: la API actualiza el stock de la sucursal y deja el
+  // registro en el historial, todo en una transacción.
+  async function registrar() {
+    if (!valido || !sucursal || guardando) return;
+
+    const token = getToken();
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    setGuardando(true);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/inventory-movements`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({
+          branch_id: sucursal.branch_id,
+          product_id: Number(producto),
+          type: tipo,
+          quantity: unidades,
+          reason: motivo.trim(),
+        }),
+        signal: AbortSignal.timeout(LIMITE_MS),
+      });
+
+      if (respuesta.status === 401) {
+        clearSession();
+        router.replace("/");
+        return;
+      }
+
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        throw new Error(traducirError(respuesta.status, datos.error));
+      }
+      const stockNuevo = resultado; // calculado arriba con el stock actual
+
+      setConfirmar(false);
+      notify({
+        type: "success",
+        title: "Movimiento registrado",
+        message: `${TITULOS[tipo]} guardada. Existencias de ${seleccionado?.name ?? "el producto"}: ${stockNuevo}.`,
+      });
+
+      // Formulario limpio y existencias recargadas desde la base
+      setProducto("");
+      setCantidad("");
+      setMotivo("");
+      setActualizar((n) => n + 1);
+      setMensaje(`Movimiento #${datos.ID} registrado correctamente.`);
+    } catch (err) {
+      const texto =
+        err instanceof DOMException && err.name === "TimeoutError"
+          ? "La API no respondió. Revisa que el servidor PHP esté corriendo."
+          : err instanceof TypeError
+            ? "No se pudo conectar con la API. Revisa que el servidor PHP esté corriendo."
+            : err instanceof Error
+              ? err.message
+              : "No se pudo registrar el movimiento.";
+
+      setConfirmar(false);
+      setMensaje(texto);
+      notify({ type: "error", title: "No se guardó el movimiento", message: texto });
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   function limpiar() {
     if (producto || cantidad || motivo || mensaje) {
@@ -441,25 +528,11 @@ export default function MovementForm({ tipo }: { tipo: Tipo }) {
 
               <button
                 type="button"
-                disabled={!valido}
-                onClick={() => {
-                  if (!valido) return;
-
-                  setConfirmar(false);
-
-                  notify({
-                    type: "success",
-                    title: "Revisión completada",
-                    message: "El movimiento fue validado. No se modificó la base de datos."
-                  });
-
-                  setMensaje(
-                    "Revisión completada correctamente. No se realizaron cambios en la base de datos."
-                  );
-                }}
+                disabled={!valido || guardando}
+                onClick={() => void registrar()}
                 className="rounded-xl bg-[#d9a441] px-5 py-3 font-semibold text-black disabled:opacity-40"
               >
-                Confirmar revisión
+                {guardando ? "Guardando..." : "Confirmar y guardar"}
               </button>
             </div>
           </section>

@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, authHeaders, clearSession, getToken } from "@/lib/auth";
+import { apiGet, esCancelacion, SucursalAPI } from "@/lib/api";
+
+// Roles que trabajan en una sucursal: su panel la necesita para mostrar datos.
+const ROLES_CON_SUCURSAL = ["MANAGER", "INVENTORY", "SALES"];
 
 const LISTA = "/MainAdmin/AdminResources/Users";
 
@@ -31,6 +35,7 @@ interface UsuarioAPI {
   phone: string | null;
   role: string;
   status: string;
+  branch_id: number | null;
 }
 
 interface Formulario {
@@ -42,6 +47,7 @@ interface Formulario {
   password: string;
   role: string;
   status: string;
+  sucursal: string; // branch_id como texto; "" = sin sucursal
 }
 
 // Mensajes de la API traducidos para el usuario.
@@ -59,6 +65,7 @@ const MENSAJES_API: Record<string, string> = {
   "You can only modify your own account":
     "Solo puedes modificar tu propia cuenta.",
   "phone must be 15 chars max": "El teléfono admite máximo 15 caracteres.",
+  "Branch does not exist or is not active": "La sucursal elegida no existe o no está activa.",
 };
 
 function traducirError(error?: string): string {
@@ -79,6 +86,7 @@ export default function EditarUsuario() {
   const { id } = useParams<{ id: string }>();
 
   const [form, setForm] = useState<Formulario | null>(null);
+  const [sucursales, setSucursales] = useState<SucursalAPI[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -131,6 +139,7 @@ export default function EditarUsuario() {
           password: "",
           role: u.role,
           status: u.status,
+          sucursal: u.branch_id ? String(u.branch_id) : "",
         });
       })
       .catch((err) => {
@@ -143,6 +152,21 @@ export default function EditarUsuario() {
 
     return () => controller.abort();
   }, [id, router]);
+
+  // Sucursales para el selector (si falla, el selector queda vacío)
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+
+    const controller = new AbortController();
+    apiGet<SucursalAPI[]>("/branches", token, controller.signal)
+      .then(setSucursales)
+      .catch((err) => {
+        if (!esCancelacion(err)) setSucursales([]);
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const cambiar = (campo: keyof Formulario, valor: string) => {
     setForm((prev) => (prev ? { ...prev, [campo]: valor } : prev));
@@ -167,9 +191,18 @@ export default function EditarUsuario() {
       return;
     }
 
+    const conSucursal = ROLES_CON_SUCURSAL.includes(form.role);
+    if (conSucursal && !form.sucursal) {
+      setFeedback({
+        tipo: "error",
+        texto: "Elige la sucursal: el panel de este rol la necesita para mostrar sus datos.",
+      });
+      return;
+    }
+
     // Los campos opcionales vacíos se guardan como NULL.
     // La contraseña solo se envía si se escribió una nueva.
-    const datos: Record<string, string | null> = {
+    const datos: Record<string, string | number | null> = {
       first_name: form.first_name.trim(),
       paternal_last_name: form.paternal_last_name.trim(),
       maternal_last_name: form.maternal_last_name.trim() || null,
@@ -177,6 +210,8 @@ export default function EditarUsuario() {
       phone: form.phone.trim() || null,
       role: form.role,
       status: form.status,
+      // Admin y Cliente no trabajan en una sucursal
+      branch_id: conSucursal ? Number(form.sucursal) : null,
     };
     if (form.password) {
       datos.password = form.password;
@@ -433,6 +468,40 @@ export default function EditarUsuario() {
                       ))}
                     </select>
                   </div>
+
+                  {/* SUCURSAL: solo para roles que trabajan en una */}
+                  {ROLES_CON_SUCURSAL.includes(form.role) && (
+                    <div>
+                      <label htmlFor="sucursal" className={estiloLabel}>
+                        Sucursal <span className="text-[#D9A441]">*</span>
+                      </label>
+                      <select
+                        id="sucursal"
+                        required
+                        value={form.sucursal}
+                        onChange={(e) => cambiar("sucursal", e.target.value)}
+                        className={`${estiloInput} cursor-pointer`}
+                      >
+                        <option value="" disabled className="bg-[#29312D] text-white">
+                          Seleccionar
+                        </option>
+                        {sucursales
+                          .filter((s) => s.status === "ACTIVE" || String(s.branch_id) === form.sucursal)
+                          .map((s) => (
+                            <option
+                              key={s.branch_id}
+                              value={s.branch_id}
+                              className="bg-[#29312D] text-white"
+                            >
+                              {s.name} ({s.city}){s.status === "ACTIVE" ? "" : " — inactiva"}
+                            </option>
+                          ))}
+                      </select>
+                      <p className="mt-1.5 text-xs text-gray-400">
+                        Solo verá y moverá datos de esta sucursal.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </section>
 

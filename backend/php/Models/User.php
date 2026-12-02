@@ -39,6 +39,17 @@ final class User extends BaseModel
         return $row === false ? null : $row;
     }
 
+    /** Whether the branch exists and is ACTIVE (to assign it to a user). */
+    public function branchIsActive(int $branchId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT 1 FROM branches WHERE branch_id = ? AND status = ?'
+        );
+        $statement->execute([$branchId, 'ACTIVE']);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     public function countByRole(string $role): int
     {
         $statement = $this->pdo->prepare(

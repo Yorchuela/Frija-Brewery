@@ -11,7 +11,12 @@ export interface NuevoUsuarioPayload {
   telefono: string;
   contrasena: string;
   rol: string;
+  // branch_id como texto; "" = sin sucursal
+  sucursal: string;
 }
+
+// Roles que trabajan en una sucursal: su panel la necesita para mostrar datos.
+export const ROLES_CON_SUCURSAL = ["Gerente", "Vendedor", "Inventario"];
 
 const ROLES_API: Record<string, string> = {
   Administrador: "ADMIN",
@@ -90,6 +95,10 @@ export async function crearUsuarioEnBD(
 
       password: datos.contrasena,
       role: rolAPI,
+
+      ...(ROLES_CON_SUCURSAL.includes(datos.rol) && datos.sucursal
+        ? { branch_id: Number(datos.sucursal) }
+        : {}),
       status: "ACTIVE",
     };
 
